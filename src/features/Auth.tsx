@@ -1,12 +1,12 @@
-import { Building2, GraduationCap, Shield, UserRoundCog } from 'lucide-react'
+import { Building2, GraduationCap, UserRoundCog } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Field, Heading, Panel } from '../components/ui'
-import { roleNames, roles, type Role } from '../demo/data'
+import { demoRoles, roleNames, type DemoRole } from '../demo/data'
 import { useDemo } from '../demo/store'
 import { portalPath } from './navigation'
 
-const icons = [GraduationCap, UserRoundCog, Building2, Shield]
+const icons = [GraduationCap, UserRoundCog, Building2]
 export function LoginSelection() {
   return (
     <div className="public-shell public-section login-selection">
@@ -15,14 +15,10 @@ export function LoginSelection() {
         description="Explore SmartResolve in Demo Mode with fictional accounts and records."
       />
       <div className="login-grid">
-        {roles.map((role, index) => {
+        {demoRoles.map((role, index) => {
           const Icon = icons[index]
           return (
-            <Link
-              to={role === 'platform-admin' ? '/platform/sign-in' : '/login/' + role}
-              key={role}
-              className="panel role-card"
-            >
+            <Link to={'/login/' + role} key={role} className="panel role-card">
               <span className="stat-icon">
                 <Icon size={21} />
               </span>
@@ -33,7 +29,6 @@ export function LoginSelection() {
                     'Submit and track complaints.',
                     'Manage assigned complaints.',
                     'Review complaints and manage your institution.',
-                    'Review applications and platform operations.',
                   ][index]
                 }
               </p>
@@ -49,7 +44,7 @@ export function LoginSelection() {
     </div>
   )
 }
-export function Login({ role }: { role: Role }) {
+export function Login({ role }: { role: DemoRole }) {
   const navigate = useNavigate()
   const { setRole } = useDemo()
   const enter = () => {
@@ -70,11 +65,9 @@ export function Login({ role }: { role: Role }) {
             enter()
           }}
         >
-          {role !== 'platform-admin' && (
-            <Field label="Institution code">
-              <input placeholder="NBU" required autoComplete="off" />
-            </Field>
-          )}
+          <Field label="Institution code">
+            <input placeholder="NBU" required autoComplete="off" />
+          </Field>
           <Field label={role === 'student' ? 'Matric / admission number' : 'Verified email'}>
             <input
               type={role === 'student' ? 'text' : 'email'}

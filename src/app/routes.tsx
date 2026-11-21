@@ -1,10 +1,11 @@
-import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { Shell } from '../components/Shell'
 import { Heading, Panel } from '../components/ui'
-import { roles, type Role } from '../demo/data'
+import { demoRoles, isDemoRole } from '../demo/data'
 import { Provider, useDemo } from '../demo/store'
 import { AuthScreen, authScreens, Login, LoginSelection } from '../features/Auth'
 import { CaseDirectory, CaseWorkspace, SubmitComplaint } from '../features/Complaints'
+import { PlatformReviewerLogin } from '../features/PlatformReviewerLogin'
 import { Dashboard } from '../features/Dashboard'
 import { Audit, Management, Notifications, SettingsPage } from '../features/Management'
 import { navigation, portalPath } from '../features/navigation'
@@ -13,30 +14,28 @@ import { Landing, PublicFrame, PublicInfo, Registration, Tracking } from '../fea
 function Portal() {
   const { role: session } = useDemo()
   const { role, page = '', id } = useParams()
-  if (!roles.includes(role as Role)) return <Navigate to="/404" replace />
-  const current = role as Role
-  if (!session)
-    return <Navigate to={current === 'platform-admin' ? '/platform/sign-in' : '/login/' + current} replace />
+  if (role === 'platform-admin') return <Navigate to="/unauthorized" replace />
+  if (!isDemoRole(role)) return <Navigate to="/404" replace />
+  const current = role
+  if (!session) return <Navigate to={'/login/' + current} replace />
   if (session !== current) return <Navigate to="/unauthorized" replace />
   const nav = navigation[current].find((item) => item.id === page)
   if (!nav) return <Navigate to="/404" replace />
   const title = nav.title
   const key = current + '/' + page + '/' + (id ?? '')
-  const management =
-    [
-      'students',
-      'staff',
-      'structure',
-      'categories',
-      'sla',
-      'applications',
-      'institutions',
-      'appeals',
-      'incidents',
-      'announcements',
-      'feature-flags',
-    ].includes(page) ||
-    (page === 'security' && current === 'platform-admin')
+  const management = [
+    'students',
+    'staff',
+    'structure',
+    'categories',
+    'sla',
+    'applications',
+    'institutions',
+    'appeals',
+    'incidents',
+    'announcements',
+    'feature-flags',
+  ].includes(page)
   if (id && !management && page !== 'complaints') return <Navigate to="/404" replace />
   const content =
     page === '' ? (
@@ -97,6 +96,9 @@ const publicPage = (page: string) => (
   </PublicFrame>
 )
 export function AppRoutes() {
+  const { pathname, hash } = useLocation()
+  if (pathname === '/' && hash === '#/platform-reviewer') return <PlatformReviewerLogin />
+
   return (
     <Provider>
       <Routes>
@@ -132,27 +134,17 @@ export function AppRoutes() {
             </PublicFrame>
           }
         />
-        {roles
-          .filter((role) => role !== 'platform-admin')
-          .map((role) => (
-            <Route
-              key={role}
-              path={'/login/' + role}
-              element={
-                <PublicFrame>
-                  <Login key={role} role={role} />
-                </PublicFrame>
-              }
-            />
-          ))}
-        <Route
-          path="/platform/sign-in"
-          element={
-            <PublicFrame>
-              <Login role="platform-admin" />
-            </PublicFrame>
-          }
-        />
+        {demoRoles.map((role) => (
+          <Route
+            key={role}
+            path={'/login/' + role}
+            element={
+              <PublicFrame>
+                <Login key={role} role={role} />
+              </PublicFrame>
+            }
+          />
+        ))}
         {(Object.keys(authScreens) as (keyof typeof authScreens)[]).map((page) => (
           <Route
             key={page}

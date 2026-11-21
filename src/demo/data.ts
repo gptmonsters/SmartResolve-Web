@@ -1,5 +1,10 @@
 export const roles = ['student', 'officer', 'institution-admin', 'platform-admin'] as const
 export type Role = (typeof roles)[number]
+export const demoRoles = ['student', 'officer', 'institution-admin'] as const satisfies readonly Role[]
+export type DemoRole = (typeof demoRoles)[number]
+export function isDemoRole(value: unknown): value is DemoRole {
+  return demoRoles.some((role) => role === value)
+}
 export const roleNames = {
   student: 'Student',
   officer: 'Officer',
