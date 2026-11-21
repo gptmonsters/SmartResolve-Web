@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { people, roleCases, roleNames, roles, type Role } from '../demo/data'
+import { people, roleCases, roleNames, demoRoles, type Role } from '../demo/data'
 import { useDemo } from '../demo/store'
 import { navigation, portalPath } from '../features/navigation'
 import { CloseModal, Empty, Logo, Modal } from './ui'
@@ -61,7 +61,7 @@ export function RoleMenu({ role }: { role: Role }) {
       <Dropdown.Portal>
         <Dropdown.Content className="dropdown" align="end">
           <Dropdown.Label className="dropdown-label">Switch demo role</Dropdown.Label>
-          {roles.map((value) => (
+          {demoRoles.map((value) => (
             <Dropdown.Item
               className="dropdown-item"
               key={value}

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../src/app/routes'
 import { authScreens } from '../src/features/Auth'
 import { navigation, portalPath } from '../src/features/navigation'
-import { roles, type Role } from '../src/demo/data'
+import { demoRoles, type Role } from '../src/demo/data'
 
 function open(path: string, role?: Role) {
   if (role) sessionStorage.setItem('smartresolve-role', role)
@@ -45,7 +45,8 @@ describe('route inventory', () => {
     ['/login/student', 'Student sign-in'],
     ['/login/officer', 'Officer sign-in'],
     ['/login/institution-admin', 'Institution Admin sign-in'],
-    ['/platform/sign-in', 'Platform Super Admin sign-in'],
+    ['/platform/sign-in', 'Page not found'],
+    ['/#/platform-reviewer', 'Platform Super Admin sign-in'],
     ...Object.entries(authScreens).map(([path, [title]]) => ['/auth/' + path, title]),
   ])('renders %s', (path, title) => {
     open(path)
@@ -53,7 +54,7 @@ describe('route inventory', () => {
   })
 
   it.each(
-    roles.flatMap((role) =>
+    demoRoles.flatMap((role) =>
       navigation[role].map((page) => ({
         role,
         path: portalPath(role, page.id),
@@ -73,9 +74,52 @@ describe('route inventory', () => {
       navigation[role].map((page) => portalPath(role, page.id)),
     )
   })
-  it('guards direct portal links', async () => {
-    open('/portal/platform-admin/applications', 'student')
-    expect(await screen.findByRole('heading', { name: 'Unauthorized access' })).toBeTruthy()
+  it.each([undefined, 'student', 'platform-admin'] as const)(
+    'blocks all platform paths with demo session %s',
+    async (role) => {
+      for (const path of [
+        '/portal/platform-admin',
+        '/portal/platform-admin/applications',
+        '/portal/platform-admin/applications/applications-1',
+      ]) {
+        open(path, role)
+        expect(await screen.findByRole('heading', { name: 'Unauthorized access' })).toBeTruthy()
+        cleanup()
+      }
+    },
+  )
+  it('keeps platform sign-in out of public links and the demo role menu', async () => {
+    open('/login')
+    expect(screen.getAllByRole('link', { name: /open sign-in/i })).toHaveLength(3)
+    expect(screen.queryByRole('link', { name: /platform|reviewer/i })).toBeNull()
+    cleanup()
+    open('/portal/student', 'student')
+    await click('Demo Mode')
+    expect(screen.getAllByRole('menuitem')).toHaveLength(3)
+    expect(screen.queryByRole('menuitem', { name: /platform/i })).toBeNull()
+  })
+  it('previews credentials and MFA without creating a session', async () => {
+    open('/#/platform-reviewer')
+    await click('Continue to MFA')
+    expect(screen.getByRole('alert').textContent).toMatch(/valid sample email/)
+    await userEvent.type(screen.getByLabelText('Email'), 'reviewer@example.test')
+    await click('Continue to MFA')
+    expect(screen.getByRole('alert').textContent).toMatch(/sample password/)
+    const password = screen.getByLabelText('Password', { exact: true })
+    await userEvent.type(password, 'sample-value')
+    await click('Show password')
+    expect(password.getAttribute('type')).toBe('text')
+    await click('Hide password')
+    expect(password.getAttribute('type')).toBe('password')
+    await click('Continue to MFA')
+    expect(screen.queryByLabelText('Password', { exact: true })).toBeNull()
+    await click('Preview MFA verification')
+    expect(screen.getByRole('alert').textContent).toMatch(/six-digit/)
+    await userEvent.type(screen.getByLabelText('Verification code'), '123456')
+    await click('Preview MFA verification')
+    expect(screen.getByRole('status').textContent).toMatch(/Access is unavailable/)
+    expect(sessionStorage.getItem('smartresolve-role')).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Workspace' })).toBeNull()
   })
   it('keeps confidential identities outside officer detail views', () => {
     open('/portal/officer/complaints/SR-1037', 'officer')
@@ -164,7 +208,7 @@ describe('local interactions', () => {
   })
 })
 
-it('registers an institution, tracks the reference, and approves it from the platform queue', async () => {
+it('registers an institution and tracks the reference', async () => {
   open('/register')
   const fill = (name: string, value: string) =>
     fireEvent.change(screen.getByLabelText(name), { target: { value } })
@@ -184,21 +228,6 @@ it('registers an institution, tracks the reference, and approves it from the pla
   await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Track application' }))
   expect(screen.getByText('Oakstream University')).toBeTruthy()
   expect(screen.getByText('Pending review')).toBeTruthy()
-  cleanup()
-
-  open('/portal/platform-admin/applications', 'platform-admin')
-  await userEvent.click(screen.getByRole('link', { name: 'Oakstream University' }))
-  expect(screen.getByText('Sample institutional registration certificate')).toBeTruthy()
-  await click('Mark as approved')
-  const dialog = screen.getByRole('dialog', { name: 'Mark as approved' })
-  fireEvent.change(within(dialog).getByLabelText('Details'), {
-    target: { value: 'Sample verification accepted.' },
-  })
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Mark as approved' }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  const nav = screen.getByRole('navigation', { name: 'Workspace' })
-  await userEvent.click(within(nav).getByRole('link', { name: 'Institutions' }))
-  expect(screen.getByRole('link', { name: 'Oakstream University' })).toBeTruthy()
 })
 
 it('finds a role-scoped complaint in global search and opens its detail', async () => {

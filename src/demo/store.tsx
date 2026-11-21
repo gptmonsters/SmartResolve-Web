@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { date, seed, type Complaint, type DemoData, type RecordItem, type Role } from './data'
+import { date, isDemoRole, seed, type Complaint, type DemoData, type RecordItem, type DemoRole } from './data'
 
 const key = 'smartresolve-demo-v1'
 function initial(): DemoData {
@@ -19,8 +19,8 @@ function initial(): DemoData {
 }
 type Demo = {
   data: DemoData
-  role: Role | null
-  setRole: (role: Role | null) => void
+  role: DemoRole | null
+  setRole: (role: DemoRole | null) => void
   change: (update: (previous: DemoData) => DemoData) => void
   updateComplaint: (
     id: string,
@@ -38,9 +38,10 @@ type Demo = {
 const Context = createContext<Demo | null>(null)
 export function Provider({ children }: { children: ReactNode }) {
   const [data, setData] = useState(initial)
-  const [role, setDemoRole] = useState<Role | null>(
-    () => sessionStorage.getItem('smartresolve-role') as Role | null,
-  )
+  const [role, setDemoRole] = useState<DemoRole | null>(() => {
+    const stored = sessionStorage.getItem('smartresolve-role')
+    return isDemoRole(stored) ? stored : null
+  })
   const [files, setFiles] = useState<Record<string, File>>({})
   const [flash, notify] = useState('')
   useEffect(() => {
@@ -52,9 +53,10 @@ export function Provider({ children }: { children: ReactNode }) {
   }, [data])
   const change: Demo['change'] = setData
   const setRole: Demo['setRole'] = (value) => {
-    if (value) sessionStorage.setItem('smartresolve-role', value)
+    const next = isDemoRole(value) ? value : null
+    if (next) sessionStorage.setItem('smartresolve-role', next)
     else sessionStorage.removeItem('smartresolve-role')
-    setDemoRole(value)
+    setDemoRole(next)
   }
   const updateComplaint: Demo['updateComplaint'] = (id, patch, text, kind = 'activity') => {
     change((previous) => ({
