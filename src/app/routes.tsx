@@ -1,0 +1,177 @@
+import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Shell } from '../components/Shell'
+import { Heading, Panel } from '../components/ui'
+import { roles, type Role } from '../demo/data'
+import { Provider, useDemo } from '../demo/store'
+import { AuthScreen, authScreens, Login, LoginSelection } from '../features/Auth'
+import { CaseDirectory, CaseWorkspace, SubmitComplaint } from '../features/Complaints'
+import { Dashboard } from '../features/Dashboard'
+import { Audit, Management, Notifications, SettingsPage } from '../features/Management'
+import { navigation, portalPath } from '../features/navigation'
+import { Landing, PublicFrame, PublicInfo, Registration, Tracking } from '../features/Public'
+
+function Portal() {
+  const { role: session } = useDemo()
+  const { role, page = '', id } = useParams()
+  if (!roles.includes(role as Role)) return <Navigate to="/404" replace />
+  const current = role as Role
+  if (!session)
+    return <Navigate to={current === 'platform-admin' ? '/platform/sign-in' : '/login/' + current} replace />
+  if (session !== current) return <Navigate to="/unauthorized" replace />
+  const nav = navigation[current].find((item) => item.id === page)
+  if (!nav) return <Navigate to="/404" replace />
+  const title = nav.title
+  const key = current + '/' + page + '/' + (id ?? '')
+  const management =
+    [
+      'students',
+      'staff',
+      'structure',
+      'categories',
+      'sla',
+      'applications',
+      'institutions',
+      'appeals',
+      'incidents',
+      'announcements',
+      'feature-flags',
+    ].includes(page) ||
+    (page === 'security' && current === 'platform-admin')
+  if (id && !management && page !== 'complaints') return <Navigate to="/404" replace />
+  const content =
+    page === '' ? (
+      <Dashboard role={current} />
+    ) : page === 'reports' ? (
+      <Dashboard role={current} reports />
+    ) : page === 'submit' ? (
+      <SubmitComplaint />
+    ) : page === 'complaints' ? (
+      id ? (
+        <CaseWorkspace role={current} id={id} />
+      ) : (
+        <CaseDirectory role={current} />
+      )
+    ) : page === 'history' || page === 'feedback' ? (
+      <CaseDirectory role={current} history={page === 'history'} feedback={page === 'feedback'} />
+    ) : management ? (
+      <Management module={page} role={current} title={title} id={id} />
+    ) : page === 'notifications' ? (
+      <Notifications role={current} />
+    ) : page === 'audit' ? (
+      <>
+        <Heading title={title} />
+        <Audit />
+      </>
+    ) : page === 'support' ? (
+      <>
+        <Heading title={title} description="Find answers about submitting and tracking complaints." />
+        <Panel title="Get help with a complaint">
+          <p>Use the Messages section in a complaint to ask about its progress.</p>
+          <div className="button-row">
+            <Link className="button" to={portalPath(current, 'complaints')}>
+              My complaints
+            </Link>
+            <Link className="button" to="/help">
+              Help Center
+            </Link>
+            <Link className="button primary" to="/contact">
+              Contact support
+            </Link>
+          </div>
+        </Panel>
+      </>
+    ) : (
+      <SettingsPage role={current} page={page} title={title} />
+    )
+  return (
+    <Shell role={current} title={title}>
+      <div key={key} className="page-content">
+        {content}
+      </div>
+    </Shell>
+  )
+}
+const publicPage = (page: string) => (
+  <PublicFrame>
+    <PublicInfo key={page} page={page} />
+  </PublicFrame>
+)
+export function AppRoutes() {
+  return (
+    <Provider>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <PublicFrame>
+              <Landing />
+            </PublicFrame>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <PublicFrame>
+              <Registration />
+            </PublicFrame>
+          }
+        />
+        <Route
+          path="/application-status"
+          element={
+            <PublicFrame>
+              <Tracking />
+            </PublicFrame>
+          }
+        />
+        <Route
+          path="/login"
+          element={
+            <PublicFrame>
+              <LoginSelection />
+            </PublicFrame>
+          }
+        />
+        {roles
+          .filter((role) => role !== 'platform-admin')
+          .map((role) => (
+            <Route
+              key={role}
+              path={'/login/' + role}
+              element={
+                <PublicFrame>
+                  <Login key={role} role={role} />
+                </PublicFrame>
+              }
+            />
+          ))}
+        <Route
+          path="/platform/sign-in"
+          element={
+            <PublicFrame>
+              <Login role="platform-admin" />
+            </PublicFrame>
+          }
+        />
+        {(Object.keys(authScreens) as (keyof typeof authScreens)[]).map((page) => (
+          <Route
+            key={page}
+            path={'/auth/' + page}
+            element={
+              <PublicFrame>
+                <AuthScreen key={page} page={page} />
+              </PublicFrame>
+            }
+          />
+        ))}
+        {['about', 'contact', 'help', 'privacy', 'terms', 'unauthorized', 'unavailable', '404'].map(
+          (page) => (
+            <Route key={page} path={'/' + page} element={publicPage(page)} />
+          ),
+        )}
+        <Route path="/portal/:role/:page?/:id?" element={<Portal />} />
+        <Route path="*" element={publicPage('404')} />
+      </Routes>
+    </Provider>
+  )
+}
