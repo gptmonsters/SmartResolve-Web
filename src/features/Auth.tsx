@@ -1,7 +1,7 @@
-import { Building2, GraduationCap, UserRoundCog } from 'lucide-react'
+import { ArrowRight, Building2, GraduationCap, Search, UserRoundCog } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Field, Heading, Panel } from '../components/ui'
+import { ActionLink, Field, Heading, InlineLink, Panel } from '../components/ui'
 import { demoRoles, roleNames, type DemoRole } from '../demo/data'
 import { useDemo } from '../demo/store'
 import { portalPath } from './navigation'
@@ -32,14 +32,20 @@ export function LoginSelection() {
                   ][index]
                 }
               </p>
-              <strong>Open sign-in</strong>
+              <strong className="card-action">
+                Open sign-in <ArrowRight size={16} aria-hidden="true" />
+              </strong>
             </Link>
           )
         })}
       </div>
-      <div className="button-row">
-        <Link to="/auth/institution-code">Find your institution</Link>
-        <Link to="/register">Register an institution</Link>
+      <div className="button-row workspace-actions">
+        <ActionLink appearance="primary" to="/auth/institution-code">
+          <Search size={18} aria-hidden="true" /> Find your institution
+        </ActionLink>
+        <ActionLink appearance="outline" to="/register">
+          <Building2 size={18} aria-hidden="true" /> Register an institution
+        </ActionLink>
       </div>
     </div>
   )
@@ -85,16 +91,16 @@ export function Login({ role }: { role: DemoRole }) {
           </button>
         </form>
         <div className="button-row auth-links">
-          <Link to="/auth/forgot-password">Forgot password?</Link>
+          <InlineLink to="/auth/forgot-password">Forgot password?</InlineLink>
           {role === 'student' ? (
-            <Link to="/auth/student-activation">Activate account</Link>
+            <InlineLink to="/auth/student-activation">Activate account</InlineLink>
           ) : role === 'officer' ? (
-            <Link to="/auth/staff-invitation">Accept staff invitation</Link>
+            <InlineLink to="/auth/staff-invitation">Accept staff invitation</InlineLink>
           ) : null}
-          <Link to="/login">All workspaces</Link>
+          <InlineLink to="/login">All workspaces</InlineLink>
         </div>
         <details className="auth-links">
-          <summary>Preview other account screens</summary>
+          <summary className="support-disclosure">Preview other account screens</summary>
           <div className="button-row">
             {(
               [
@@ -105,9 +111,9 @@ export function Login({ role }: { role: DemoRole }) {
                 'institution-suspended',
               ] as const
             ).map((page) => (
-              <Link key={page} to={'/auth/' + page}>
+              <InlineLink key={page} to={'/auth/' + page}>
                 {authScreens[page][0]}
-              </Link>
+              </InlineLink>
             ))}
           </div>
         </details>
@@ -171,7 +177,7 @@ export function AuthScreen({ page }: { page: keyof typeof authScreens }) {
             <Link className="button primary" to={suspended ? '/auth/appeal' : '/login'}>
               {action}
             </Link>
-            <Link to="/contact">Contact support</Link>
+            <InlineLink to="/contact">Contact support</InlineLink>
           </div>
         ) : (
           <form
@@ -249,12 +255,12 @@ export function AuthScreen({ page }: { page: keyof typeof authScreens }) {
             {error && <p role="alert">{error}</p>}
             {result && <p role="status">{result}</p>}
             {result && page === 'forgot-password' && (
-              <Link to="/auth/reset-password">Open demo reset screen</Link>
+              <InlineLink to="/auth/reset-password">Open demo reset screen</InlineLink>
             )}
           </form>
         )}
         <div className="auth-links">
-          <Link to="/login">Back to workspaces</Link>
+          <InlineLink to="/login">Back to workspaces</InlineLink>
         </div>
       </Panel>
     </div>

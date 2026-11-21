@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Badge, Empty, Heading, Panel } from '../components/ui'
+import { ActionLink, Badge, Empty, Heading, Panel } from '../components/ui'
 import { date, isOpen, people, roleCases, roleNames, shortDate, type Role } from '../demo/data'
 import { useDemo } from '../demo/store'
 import { portalPath } from './navigation'
@@ -257,7 +257,11 @@ export function Dashboard({ role, reports = false }: { role: Role; reports?: boo
                 ? 'Recent assignments'
                 : 'Recent complaints'
           }
-          action={<Link to={portalPath(role, platform ? 'applications' : 'complaints')}>View all</Link>}
+          action={
+            <ActionLink appearance="ghost" to={portalPath(role, platform ? 'applications' : 'complaints')}>
+              View all
+            </ActionLink>
+          }
         >
           {platform ? (
             <div className="row-list">

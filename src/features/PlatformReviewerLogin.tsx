@@ -1,7 +1,7 @@
 import { Eye, EyeOff, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { ThemeControl } from '../components/Shell'
-import { Field, Heading, Logo, Panel } from '../components/ui'
+import { Button, Field, Heading, Logo, Panel } from '../components/ui'
 
 export function PlatformReviewerLogin() {
   const [step, setStep] = useState<'credentials' | 'mfa' | 'complete'>('credentials')
@@ -87,15 +87,15 @@ export function PlatformReviewerLogin() {
                   required
                 />
               </Field>
-              <button
-                className="button quiet"
+              <Button
+                appearance="ghost"
                 type="button"
                 aria-pressed={visible}
                 onClick={() => setVisible(!visible)}
               >
                 {visible ? <EyeOff size={17} /> : <Eye size={17} />}
                 {visible ? 'Hide password' : 'Show password'}
-              </button>
+              </Button>
               {error && <p role="alert">{error}</p>}
               <button className="button primary">Continue to MFA</button>
             </form>

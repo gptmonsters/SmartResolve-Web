@@ -15,7 +15,7 @@ import {
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ThemeControl } from '../components/Shell'
-import { Badge, Empty, Field, Heading, Logo, Panel, Upload } from '../components/ui'
+import { ActionLink, Badge, Empty, Field, Heading, Logo, Panel, Upload } from '../components/ui'
 import { useDemo } from '../demo/store'
 import { StepProgress } from './Complaints'
 
@@ -600,7 +600,9 @@ export function Registration() {
           )}
         </div>
       </Panel>
-      <Link to="/application-status">Track an existing application</Link>
+      <ActionLink appearance="outline" to="/application-status">
+        Track an existing application
+      </ActionLink>
     </div>
   )
 }

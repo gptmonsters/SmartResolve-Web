@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
+  ActionLink,
+  Button,
+  CloseModal,
   Badge,
   Directory,
   Empty,
@@ -320,7 +323,9 @@ export function CaseWorkspace({ role, id }: { role: Role; id: string }) {
       <>
         <Heading title="Complaint unavailable" />
         <Empty message="This complaint is outside your current demo workspace or could not be found." />
-        <Link to={portalPath(role, 'complaints')}>Return to complaints</Link>
+        <ActionLink appearance="outline" to={portalPath(role, 'complaints')}>
+          Return to complaints
+        </ActionLink>
       </>
     )
   const c = complaint
@@ -345,7 +350,9 @@ export function CaseWorkspace({ role, id }: { role: Role; id: string }) {
     )
   return (
     <>
-      <Link to={portalPath(role, 'complaints')}>Back to complaints</Link>
+      <ActionLink appearance="outline" to={portalPath(role, 'complaints')}>
+        Back to complaints
+      </ActionLink>
       <Heading title={c.title} description={c.id + ' · Updated ' + shortDate(c.updated)}>
         <Badge>{c.status}</Badge>
       </Heading>
@@ -569,6 +576,7 @@ export function CaseWorkspace({ role, id }: { role: Role; id: string }) {
                       />
                       <Action
                         title="Decline reopening"
+                        destructive
                         onSave={(text) => transition('Closed', 'Reopening declined: ' + text)}
                       />
                     </>
@@ -645,9 +653,20 @@ export function CaseWorkspace({ role, id }: { role: Role; id: string }) {
     </>
   )
 }
-export function Action({ title, onSave }: { title: string; onSave: (text: string) => void }) {
+export function Action({
+  title,
+  onSave,
+  destructive = false,
+}: {
+  title: string
+  onSave: (text: string) => void
+  destructive?: boolean
+}) {
   return (
-    <Modal title={title} trigger={<button className="button">{title}</button>}>
+    <Modal
+      title={title}
+      trigger={<Button appearance={destructive ? 'destructive' : 'outline'}>{title}</Button>}
+    >
       <form
         className="stack"
         action={(form) => {
@@ -658,7 +677,14 @@ export function Action({ title, onSave }: { title: string; onSave: (text: string
         <Field label="Details">
           <textarea name="reason" required minLength={3} />
         </Field>
-        <button className="button primary">{title}</button>
+        <div className="button-row">
+          <Button appearance={destructive ? 'destructive' : 'primary'} type="submit">
+            {title}
+          </Button>
+          <CloseModal asChild>
+            <Button appearance="outline">Cancel</Button>
+          </CloseModal>
+        </div>
       </form>
     </Modal>
   )
