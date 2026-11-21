@@ -241,3 +241,27 @@ it('finds a role-scoped complaint in global search and opens its detail', async 
   expect(heading('Library access after evening lectures')).toBeTruthy()
   expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+it.each([
+  ['Find your institution', 'Institution code', 'primary'],
+  ['Register an institution', 'Register your institution', 'outline'],
+])('styles and opens the workspace action %s', async (label, title, appearance) => {
+  open('/login')
+  const action = within(screen.getByRole('main')).getByRole('link', { name: label, exact: true })
+  expect(action.classList.contains('button')).toBe(true)
+  expect(action.classList.contains(appearance)).toBe(true)
+  action.focus()
+  await userEvent.keyboard('{Enter}')
+  expect(heading(title)).toBeTruthy()
+})
+
+it('cancels a destructive action without changing the record', async () => {
+  open('/portal/institution-admin/students/students-1', 'institution-admin')
+  const action = screen.getByRole('button', { name: 'Mark as suspended' })
+  expect(action.classList.contains('destructive')).toBe(true)
+  await userEvent.click(action)
+  const dialog = screen.getByRole('dialog', { name: 'Mark as suspended' })
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Mark as suspended' })).toBeTruthy()
+})

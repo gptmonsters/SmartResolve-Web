@@ -1,6 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Badge, Directory, Empty, Field, FilePreview, Heading, Modal, Panel } from '../components/ui'
+import {
+  ActionLink,
+  Badge,
+  Directory,
+  Empty,
+  Field,
+  FilePreview,
+  Heading,
+  Modal,
+  Panel,
+} from '../components/ui'
 import { date, isOpen, people, roleCases, shortDate, type RecordItem, type Role } from '../demo/data'
 import { useDemo } from '../demo/store'
 import { Action } from './Complaints'
@@ -146,12 +156,16 @@ export function Management({
         <>
           <Heading title="Record unavailable" />
           <Empty message="This demo record could not be found." />
-          <Link to={portalPath(role, module)}>Back to {title.toLowerCase()}</Link>
+          <ActionLink appearance="outline" to={portalPath(role, module)}>
+            Back to {title.toLowerCase()}
+          </ActionLink>
         </>
       )
     return (
       <>
-        <Link to={portalPath(role, module)}>Back to {title.toLowerCase()}</Link>
+        <ActionLink appearance="outline" to={portalPath(role, module)}>
+          Back to {title.toLowerCase()}
+        </ActionLink>
         <Heading title={record.name} description={record.detail}>
           <Badge>{record.status}</Badge>
         </Heading>
@@ -213,6 +227,7 @@ export function Management({
                         : 'Mark as ' + status.toLowerCase()
                     }
                     key={status}
+                    destructive={['Rejected', 'Suspended'].includes(status)}
                     onSave={(reason) => update(status, reason)}
                   />
                 ))}

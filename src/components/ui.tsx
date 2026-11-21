@@ -1,7 +1,39 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Inbox, Search, ShieldCheck, X } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
+import { Link, type LinkProps } from 'react-router-dom'
+
+type ActionStyle = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive'
+type ActionProps = { appearance?: ActionStyle; className?: string }
+
+function actionClass(appearance: ActionStyle, className: string) {
+  return ['button', appearance, className].filter(Boolean).join(' ')
+}
+
+export function Button({
+  appearance = 'secondary',
+  className = '',
+  type = 'button',
+  ...props
+}: ComponentProps<'button'> & ActionProps) {
+  return <button {...props} type={type} className={actionClass(appearance, className)} />
+}
+
+export function IconButton({
+  className = '',
+  type = 'button',
+  ...props
+}: ComponentProps<'button'> & { 'aria-label': string }) {
+  return <button {...props} type={type} className={['icon', className].filter(Boolean).join(' ')} />
+}
+
+export function ActionLink({ appearance = 'secondary', className = '', ...props }: LinkProps & ActionProps) {
+  return <Link {...props} className={actionClass(appearance, className)} />
+}
+
+export function InlineLink({ className = '', ...props }: LinkProps) {
+  return <Link {...props} className={['inline-link', className].filter(Boolean).join(' ')} />
+}
 
 export function Logo() {
   return (
@@ -104,8 +136,10 @@ export function Modal({
         >
           <Dialog.Title>{title}</Dialog.Title>
           <Dialog.Description className="sr-only">{title} in SmartResolve</Dialog.Description>
-          <Dialog.Close className="icon dialog-close" aria-label="Close">
-            <X size={20} />
+          <Dialog.Close asChild>
+            <IconButton className="dialog-close" aria-label="Close">
+              <X size={20} />
+            </IconButton>
           </Dialog.Close>
           {children}
         </Dialog.Content>
@@ -265,7 +299,7 @@ export function FilePreview({ file }: { file: File }) {
         <img className="file-preview" src={url} alt={file.name} />
       </a>
     ) : (
-      <a href={url} target="_blank" rel="noreferrer">
+      <a className="inline-link" href={url} target="_blank" rel="noreferrer">
         Open PDF preview
       </a>
     ))
