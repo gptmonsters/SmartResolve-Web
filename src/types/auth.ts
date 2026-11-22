@@ -10,6 +10,9 @@ export type PermissionCode =
   | 'units.manage'
   | 'settings.manage'
   | 'onboarding.manage'
+  | 'complaints.submit'
+  | 'complaints.work'
+  | 'complaints.manage'
 
 export interface AuthenticatedUser {
   id: UUID

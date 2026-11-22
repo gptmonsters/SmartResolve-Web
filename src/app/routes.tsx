@@ -101,8 +101,32 @@ const LocalOnboarding =
     ? lazy(() => import('../features/onboarding/LocalOnboarding'))
     : null
 
+const LocalComplaints =
+  import.meta.env.DEV && import.meta.env.MODE !== 'test' && import.meta.env.VITE_LOCAL_ONBOARDING === 'true'
+    ? lazy(() => import('../features/complaint-workspace/LocalComplaints'))
+    : null
+
 export function AppRoutes() {
-  const { pathname, hash } = useLocation()
+  const { pathname, hash, search } = useLocation()
+  const complaintRoute =
+    /^\/portal\/(student|officer|institution-admin)\/complaints(?:\/([a-f0-9-]{36}))?$/.exec(pathname)
+  const submit = pathname === '/portal/student/submit'
+  const role = complaintRoute?.[1]
+  if (
+    LocalComplaints &&
+    (submit || role === 'student' || role === 'officer' || role === 'institution-admin')
+  ) {
+    return (
+      <Suspense fallback={<p role="status">Loading complaint workspace…</p>}>
+        <LocalComplaints
+          key={pathname + search}
+          role={role === 'officer' || role === 'institution-admin' ? role : 'student'}
+          complaintId={complaintRoute?.[2]}
+          submit={submit}
+        />
+      </Suspense>
+    )
+  }
   const invitation = /^#\/accept-invitation\/([a-f0-9]{64})$/.exec(hash)?.[1]
   const localStage =
     pathname === '/' && invitation
