@@ -38,7 +38,7 @@ Docker exhausted its available disk while unpacking image layers for the complet
 - Actual authenticated PostgREST sessions enforced tenant boundaries, AAL1/AAL2 permissions, private grant isolation, and authorized platform RPC access. Existing, still-valid tokens lost access after institution suspension, membership suspension, or grant revocation.
 - TypeScript, ESLint, 70 interface tests, the demo-data suite, and the production build passed.
 
-Complete CLI-managed stack startup remains unverified. To close that gap, run the documented commands on a disposable Docker host with adequate image storage, preferably using an overlay storage driver. The test database and Auth users should be synthetic and isolated from hosted projects.
+**Mandatory backend release requirement:** Complete the CLI-managed stack startup, fresh reset, lint, pgTAP, and real Auth integration on a sufficiently provisioned disposable Docker host before any hosted backend release. To close that gap, run the documented commands on a disposable Docker host with adequate image storage, preferably using an overlay storage driver. The test database and Auth users should be synthetic and isolated from hosted projects.
 
 ## Identity and access
 
