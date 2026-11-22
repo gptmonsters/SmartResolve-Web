@@ -33,7 +33,8 @@ values ('40000000-0000-0000-0000-000000000007', '30000000-0000-0000-0000-0000000
 
 insert into public.membership_roles (institution_id, membership_id, role_id)
 select m.institution_id, m.id, r.id from public.institution_memberships m join public.roles r on
- r.code = case right(m.id::text, 1) when '3' then 'officer' when '4' then 'institution-admin' else 'student' end;
+ r.code = case right(m.id::text, 1) when '3' then 'officer' when '4' then 'institution-admin' else 'student' end
+where m.id::text like '40000000-0000-0000-0000-%';
 
 insert into public.profiles (user_id, display_name) values
  ('10000000-0000-0000-0000-000000000001', 'Student A'),

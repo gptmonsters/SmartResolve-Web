@@ -7,12 +7,38 @@ Use Docker and a Supabase CLI that supports PostgreSQL 17. Run from the reposito
 ```sh
 supabase db start
 supabase db reset --local
-supabase db lint --local --level error
+supabase db lint --local --level error --fail-on error
 supabase test db --local
 supabase stop
 ```
 
 `db reset --local` erases the local development database. Use a disposable local environment. For an Auth API test environment, use `supabase start` instead of `supabase db start`. The SQL suite creates synthetic Auth users and sessions and exercises requests as the PostgreSQL `authenticated` and `anon` roles using the claims shape set by Supabase. It rolls back fixture data. It covers database authorization and constraints. It does not exercise GoTrue email delivery, token signing, browser refresh, or real factor enrollment.
+
+## Local Auth integration
+
+Run the following against a fresh, disposable local stack. The script checks the API and Mailpit URLs are on loopback and seeds random synthetic institutions and accounts in this project's Docker database container. It uses the local Auth administrator to create fixtures and authenticates test users through the normal APIs. Local credentials, verification links, session tokens, and TOTP secrets are kept out of the report and terminal output.
+
+```sh
+supabase start
+supabase db reset --local
+supabase db lint --local --level error --fail-on error
+supabase test db --local
+node supabase/verification/local-auth.mjs
+```
+
+Set `SMARTRESOLVE_SUPABASE_CLI` to the local CLI executable if it is outside your path. The integration test reads a real invitation from Mailpit, follows the verification link, sets a password, signs in and rotates the refresh token. It enrolls local TOTP factors for the institution and platform administrators. PostgREST checks cover AAL1/AAL2, tenant isolation, private platform grants, and revocation while the same access token still authenticates. The script leaves only synthetic records in the local stack. Reset the disposable database to clear them.
+
+## Prompt 3B.1 verification
+
+Docker exhausted its available disk while unpacking image layers for the complete CLI-managed stack. The integration was run in a disposable local stack using PostgreSQL 17.12, Supabase GoTrue 2.186.0, PostgREST 14.4, and Mailpit. GoTrue initialized its Auth schema, and the foundation migration was applied to the fresh application database. The integration harness used the same HTTP and SQL assertions with the local ports and container name adjusted for that stack.
+
+- Supabase CLI 2.76.8 database lint reported no schema errors in `public` or `app_private`.
+- `supabase test db` passed all 49 pgTAP assertions against the disposable database.
+- Real verification email delivery and confirmation, password sign-in, JWT refresh, TOTP enrollment, and AAL2 verification passed.
+- Actual authenticated PostgREST sessions enforced tenant boundaries, AAL1/AAL2 permissions, private grant isolation, and authorized platform RPC access. Existing, still-valid tokens lost access after institution suspension, membership suspension, or grant revocation.
+- TypeScript, ESLint, 70 interface tests, the demo-data suite, and the production build passed.
+
+Complete CLI-managed stack startup remains unverified. To close that gap, run the documented commands on a disposable Docker host with adequate image storage, preferably using an overlay storage driver. The test database and Auth users should be synthetic and isolated from hosted projects.
 
 ## Identity and access
 
