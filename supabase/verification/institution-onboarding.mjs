@@ -191,6 +191,17 @@ deliver()
 const firstToken = await receiveInvite(email('applicant'))
 await invalidInvite(applicant2, firstToken)
 await valid(applicant, 'accept', { token: firstToken })
+const inbox = async (session) =>
+  accepted(await rest('rpc/complaint_services', {
+    method: 'POST',
+    token: session.access_token,
+    body: { operation: 'inbox', data: {} },
+  }), 'Onboarding notifications')
+const applicantNotices = (await inbox(applicant)).items.map((item) => item.kind)
+for (const kind of ['application_additional_information_requested', 'application_approved', 'staff_invited', 'membership_activated'])
+  assert.ok(applicantNotices.includes(kind), 'Missing onboarding event ' + kind)
+assert.ok(!(await inbox(officer)).items.some((item) => item.kind === 'application_approved'))
+
 await invalidInvite(applicant, firstToken)
 denied(await request(applicant, 'invitations', { institutionId }), [403], 'Institution admin at AAL1')
 const admin = await elevate(applicant)
@@ -242,6 +253,7 @@ const officerToken = await receiveInvite(email('invited-officer'))
 await invalidInvite(officer, studentToken, '00073')
 await invalidInvite(student, studentToken, '73')
 await valid(student, 'accept', { token: studentToken, admissionNumber: '00073' })
+assert.ok((await inbox(student)).items.some((item) => item.kind === 'student_activation_invited'))
 await invalidInvite(student, studentToken, '00073')
 await valid(admin, 'revoke', { institutionId, invitationId: staff.invitationId })
 await invalidInvite(officer, officerToken)

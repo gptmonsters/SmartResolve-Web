@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ActionLink, Badge, Button, Field, Heading, Panel } from '../../components/ui'
 import { StepProgress } from '../Complaints'
 import { PublicFrame } from '../Public'
+import { ComplaintDeadline, ComplaintNotifications, SLAManagement } from './CaseServices'
 import { localClient } from '../onboarding/client'
 
 export type ComplaintRole = 'student' | 'officer' | 'institution-admin'
@@ -229,8 +230,7 @@ function Submit({ institutionId, options }: { institutionId: string; options: Op
                 Submit confidentially
               </label>
               <p>
-                Leave your name and identifying details out of descriptions and messages if you need
-                confidentiality.
+                Names or identifying details in descriptions, messages or files may reveal your identity.
               </p>
             </>
           )}
@@ -319,6 +319,8 @@ function Queue({
   }
   return (
     <div className="stack">
+      <ComplaintNotifications />
+      {role === 'institution-admin' && <SLAManagement key={institutionId} institutionId={institutionId} categories={options.categories} />}
       {role === 'student' && (
         <ActionLink
           appearance="primary"
@@ -552,6 +554,7 @@ function CaseView({
           </p>
         </div>
       </Panel>
+      <ComplaintDeadline institutionId={institutionId} complaintId={complaintId} revision={c.version} closed={!open} />
       <div className="content-grid">
         <Panel title="Timeline">
           <ol className="timeline">

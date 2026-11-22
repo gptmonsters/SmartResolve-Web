@@ -1,3 +1,4 @@
+import { ComplaintNotifications } from '../complaint-workspace/CaseServices'
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -645,6 +646,7 @@ function Workspace({ session }: { session: Session }) {
     <Workflow>
       {(run, busy) => (
         <>
+          <ComplaintNotifications key={session.user.id} />
           <Button
             appearance="outline"
             disabled={busy}
