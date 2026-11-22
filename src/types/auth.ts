@@ -9,6 +9,7 @@ export type PermissionCode =
   | 'memberships.read'
   | 'units.manage'
   | 'settings.manage'
+  | 'onboarding.manage'
 
 export interface AuthenticatedUser {
   id: UUID

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { Shell } from '../components/Shell'
 import { Heading, Panel } from '../components/ui'
@@ -95,8 +96,39 @@ const publicPage = (page: string) => (
     <PublicInfo key={page} page={page} />
   </PublicFrame>
 )
+const LocalOnboarding =
+  import.meta.env.DEV && import.meta.env.MODE !== 'test' && import.meta.env.VITE_LOCAL_ONBOARDING === 'true'
+    ? lazy(() => import('../features/onboarding/LocalOnboarding'))
+    : null
+
 export function AppRoutes() {
   const { pathname, hash } = useLocation()
+  const invitation = /^#\/accept-invitation\/([a-f0-9]{64})$/.exec(hash)?.[1]
+  const localStage =
+    pathname === '/' && invitation
+      ? 'accept'
+      : pathname === '/' && hash === '#/platform-reviewer'
+        ? 'review'
+        : pathname === '/register'
+          ? 'register'
+          : pathname === '/application-status'
+            ? 'track'
+            : pathname === '/auth/callback'
+              ? 'callback'
+              : pathname === '/auth/reset-password'
+                ? 'reset'
+                : pathname === '/onboarding/workspace'
+                  ? 'workspace'
+                  : /^\/login\/(student|officer|institution-admin)$/.test(pathname)
+                    ? 'login'
+                    : null
+  if (LocalOnboarding && localStage) {
+    return (
+      <Suspense fallback={<p role="status">Loading local onboarding…</p>}>
+        <LocalOnboarding key={pathname + hash} stage={localStage} invitation={invitation} />
+      </Suspense>
+    )
+  }
   if (pathname === '/' && hash === '#/platform-reviewer') return <PlatformReviewerLogin />
 
   return (

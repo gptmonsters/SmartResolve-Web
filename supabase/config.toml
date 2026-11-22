@@ -21,7 +21,8 @@ enabled = false
 enabled = true
 site_url = "http://localhost:5173"
 jwt_expiry = 3600
-enable_signup = false
+enable_signup = true
+additional_redirect_urls = ["http://localhost:5173/auth/callback", "http://127.0.0.1:5173/auth/callback"]
 enable_anonymous_sign_ins = false
 
 [auth.email]
@@ -30,3 +31,10 @@ enable_confirmations = true
 [auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true
+
+# Both functions enforce their own authorization. The download RPC verifies the caller's JWT.
+[functions.onboarding-outbox]
+verify_jwt = false
+
+[functions.verification-download]
+verify_jwt = false
