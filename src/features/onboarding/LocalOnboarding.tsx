@@ -686,6 +686,30 @@ function Workspace({ session }: { session: Session }) {
             </select>
           </Field>
           {current && (
+            <Panel title="Complaint workspaces">
+              <div className="button-row">
+                <ActionLink
+                  appearance="outline"
+                  to={'/portal/student/complaints?institution=' + encodeURIComponent(current)}
+                >
+                  Student complaints
+                </ActionLink>
+                <ActionLink
+                  appearance="outline"
+                  to={'/portal/officer/complaints?institution=' + encodeURIComponent(current)}
+                >
+                  Officer complaints
+                </ActionLink>
+                <ActionLink
+                  appearance="outline"
+                  to={'/portal/institution-admin/complaints?institution=' + encodeURIComponent(current)}
+                >
+                  Institution complaint management
+                </ActionLink>
+              </div>
+            </Panel>
+          )}
+          {current && (
             <Button
               disabled={busy}
               onClick={() =>

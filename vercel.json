@@ -4,7 +4,11 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "git": {
-    "deploymentEnabled": { "backend/tenant-auth-foundation": false, "backend/institution-onboarding": false }
+    "deploymentEnabled": {
+      "backend/tenant-auth-foundation": false,
+      "backend/institution-onboarding": false,
+      "backend/core-complaints": false
+    }
   },
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }
