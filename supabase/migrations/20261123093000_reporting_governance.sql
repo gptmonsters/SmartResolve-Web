@@ -382,13 +382,14 @@ alter table app_private.worker_health enable row level security;
 revoke all on app_private.worker_health from public,anon,authenticated,service_role;
 
 create function app_private.record_complaint_worker_run(succeeded boolean) returns void
-language sql security definer set search_path='' begin atomic
+language plpgsql security definer set search_path='' as $$
+begin
   insert into app_private.worker_health(worker,last_run_at,last_success_at,consecutive_failures)
     values('complaint_services',clock_timestamp(),case when succeeded then clock_timestamp() end,case when succeeded then 0 else 1 end)
   on conflict(worker) do update set last_run_at=excluded.last_run_at,
     last_success_at=coalesce(excluded.last_success_at,app_private.worker_health.last_success_at),
     consecutive_failures=case when succeeded then 0 else app_private.worker_health.consecutive_failures+1 end;
-end;
+end; $$;
 create function public.record_complaint_worker_run(succeeded boolean) returns void
 language sql security invoker set search_path='' begin atomic
   select app_private.record_complaint_worker_run(succeeded);
