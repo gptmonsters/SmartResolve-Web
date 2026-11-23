@@ -52,7 +52,7 @@ jobs:
       - name: Apply migrations to fresh local Supabase PostgreSQL
         run: supabase db start
       - name: Lint public and private application schemas
-        run: supabase db lint --local --schema public,app_private --level warning --fail-on warning
+        run: supabase db lint --local --schema public,app_private,platform_api --level warning --fail-on warning
       - name: Run pgTAP
         run: supabase test db --local
       - name: Stop local database

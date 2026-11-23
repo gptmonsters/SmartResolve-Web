@@ -111,8 +111,17 @@ const LocalManagement =
     ? lazy(() => import('../features/management/LocalManagement'))
     : null
 
+const LivePlatformLogin =
+  import.meta.env.VITE_PLATFORM_AUTH === 'true'
+    ? lazy(() => import('../features/platform-auth/LivePlatformLogin'))
+    : null
+
 export function AppRoutes() {
   const { pathname, hash, search } = useLocation()
+  if (LivePlatformLogin && ((pathname === '/' && hash === '#/platform-reviewer') ||
+    pathname === '/platform-auth/activate' || pathname === '/platform-auth/recovery')) {
+    return <Suspense fallback={<p role="status">Loading platform sign-in…</p>}><LivePlatformLogin /></Suspense>
+  }
   if (LocalManagement && /^\/portal\/institution-admin\/(reports|settings)$/.test(pathname)) {
     return <Suspense fallback={<p role="status">Loading institution management…</p>}>
       <LocalManagement key={pathname + search} settings={pathname.endsWith('/settings')} />
