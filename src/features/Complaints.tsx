@@ -270,6 +270,7 @@ export function SubmitComplaint() {
                 </Field>
                 {sensitive && <p>This sensitive category requires confidential handling.</p>}
                 <p>Confidential complaints hide your identity from the assigned officer in this demo.</p>
+                <p>Names or identifying details in descriptions, messages or files may reveal your identity.</p>
               </>
             )}
             {step === 5 && <Upload files={files} onChange={setFiles} />}

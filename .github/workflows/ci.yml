@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  database:
+    name: Database lint and pgTAP
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Supabase CLI
+        env:
+          CLI_VERSION: 2.76.8
+        run: |
+          archive=supabase_linux_amd64.tar.gz
+          release="https://github.com/supabase/cli/releases/download/v${CLI_VERSION}"
+          curl --fail --silent --show-error --location --retry 3 "$release/$archive" --output "$RUNNER_TEMP/$archive"
+          echo "931bf9dea3b08fd8504fbdc3e44d24b2b7e19fe59d9fd5cc3323c76f45b26a9a  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" supabase
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Apply migrations to fresh local Supabase PostgreSQL
+        run: supabase db start
+      - name: Lint public and private application schemas
+        run: supabase db lint --local --schema public,app_private --level warning --fail-on warning
+      - name: Run pgTAP
+        run: supabase test db --local
+      - name: Stop local database
+        if: always()
+        run: supabase stop --no-backup
