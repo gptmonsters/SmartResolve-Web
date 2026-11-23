@@ -106,8 +106,18 @@ const LocalComplaints =
     ? lazy(() => import('../features/complaint-workspace/LocalComplaints'))
     : null
 
+const LocalManagement =
+  import.meta.env.DEV && import.meta.env.MODE !== 'test' && import.meta.env.VITE_LOCAL_ONBOARDING === 'true'
+    ? lazy(() => import('../features/management/LocalManagement'))
+    : null
+
 export function AppRoutes() {
   const { pathname, hash, search } = useLocation()
+  if (LocalManagement && /^\/portal\/institution-admin\/(reports|settings)$/.test(pathname)) {
+    return <Suspense fallback={<p role="status">Loading institution management…</p>}>
+      <LocalManagement key={pathname + search} settings={pathname.endsWith('/settings')} />
+    </Suspense>
+  }
   const complaintRoute =
     /^\/portal\/(student|officer|institution-admin)\/complaints(?:\/([a-f0-9-]{36}))?$/.exec(pathname)
   const submit = pathname === '/portal/student/submit'
