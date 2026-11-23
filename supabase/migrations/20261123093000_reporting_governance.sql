@@ -204,8 +204,14 @@ begin
       'open',count(*) filter(where c.status<>'closed'),'in_progress',count(*) filter(where c.status='in_progress'),
       'resolution_submitted',count(*) filter(where c.status='resolution_submitted'),'closed',count(*) filter(where c.status='closed'),
       'reopened',count(*) filter(where c.resolution_cycle>1),'overdue',count(*) filter(where c.sla='overdue'),
-      'average_resolution_hours',round(avg(extract(epoch from (c.closed_at-coalesce(c.started_at,c.created_at)))/3600)
-        filter(where c.status='closed'),2),
+      'average_resolution_hours',round(avg(extract(epoch from (c.closed_at-coalesce(
+        c.started_at,case when c.resolution_cycle=1 then c.created_at else (
+          select e.created_at from app_private.complaint_status_events e
+          where (e.institution_id,e.complaint_id)=(tenant,c.id)
+            and e.action='decide_complaint_reopening' and e.from_status='closed' and e.to_status='reopened'
+            and e.resolution_cycle=c.resolution_cycle-1
+          order by e.created_at desc,e.id limit 1
+        ) end)))/3600) filter(where c.status='closed'),2),
       'sla_compliance_percent',round(100.0*count(*) filter(where c.sla='met')/
         nullif(count(*) filter(where c.sla in ('met','missed')),0),2)) from filtered c))
   into result;

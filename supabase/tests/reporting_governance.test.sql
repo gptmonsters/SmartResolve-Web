@@ -28,11 +28,14 @@ insert into app_private.complaints(id,institution_id,category_id,organization_un
 select ('60000000-0000-0000-0000-00000000000'||n)::uuid,u.institution_id,
   (select category.id from app_private.complaint_categories category where category.institution_id=u.institution_id limit 1),
   u.id,'SR-'||lpad(n::text,20,'0'),'Synthetic title','Private body fixture',n=7,'normal','normal',
-  case n when 1 then 'closed' when 2 then 'resolution_submitted' when 3 then 'reopened' else 'submitted' end,
-  case n when 3 then 2 else 1 end,
+  case n when 1 then 'closed' when 8 then 'closed' when 2 then 'resolution_submitted' when 3 then 'reopened' else 'submitted' end,
+  case when n in (3,8) then 2 else 1 end,
   case n when 6 then '2026-06-01 03:59:59+00'::timestamptz else '2026-06-01 04:00:00+00'::timestamptz end,
-  case when n=1 then '2026-06-01 08:00:00+00'::timestamptz end
-from public.organization_units u cross join generate_series(1,7) n where u.id='50000000-0000-0000-0000-000000000001';
+  case when n in (1,8) then '2026-06-01 08:00:00+00'::timestamptz end
+from public.organization_units u cross join generate_series(1,8) n where u.id='50000000-0000-0000-0000-000000000001';
+insert into app_private.complaint_status_events(institution_id,complaint_id,actor_id,actor_role,action,from_status,to_status,resolution_cycle,created_at)
+values('30000000-0000-0000-0000-000000000001','60000000-0000-0000-0000-000000000008',
+  '10000000-0000-0000-0000-000000000001','institution_admin','decide_complaint_reopening','closed','reopened',1,'2026-06-01 06:00:00+00');
 insert into app_private.sla_policies(id,institution_id,version,timezone,working_days,opens,closes,priority_minutes,warning_minutes,escalation_minutes,recommendation)
 values('70000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001',1,'UTC','{1,2,3,4,5}','09:00','17:00','{"normal":60}',0,0,'notify_admin');
 insert into app_private.complaint_deadlines(institution_id,complaint_id,policy_id,cycle,priority,started_at,warning_at,due_at,escalation_at)
@@ -62,12 +65,12 @@ select throws_ok('select pg_temp.report()','42501',null,'Officer reporting denie
 select throws_ok($q$select public.institution_management('legal_hold','{"institutionId":"30000000-0000-0000-0000-000000000001"}')$q$,
  '42501',null,'Officer may not alter retention');
 do $$begin perform pg_temp.reporting_claims(1,'aal2'); end$$;
-select is((pg_temp.report()->'metrics'->>'total')::integer,5,'Local midnight and confidentiality delimit the cohort');
+select is((pg_temp.report()->'metrics'->>'total')::integer,6,'Local midnight and confidentiality delimit the cohort');
 select is((pg_temp.report()->'metrics'->>'resolution_submitted')::integer,1,'Proposed resolution is a separate state');
-select is((pg_temp.report()->'metrics'->>'closed')::integer,1,'Official closure counted separately');
-select is((pg_temp.report()->'metrics'->>'reopened')::integer,1,'Reopened cycles count once per complaint');
+select is((pg_temp.report()->'metrics'->>'closed')::integer,2,'Official closure counted separately');
+select is((pg_temp.report()->'metrics'->>'reopened')::integer,2,'Reopened cycles count once per complaint');
 select is((pg_temp.report()->'metrics'->>'sla_compliance_percent')::numeric,100.00::numeric,'SLA uses closed cases with deadlines');
-select is((pg_temp.report()->'metrics'->>'average_resolution_hours')::numeric,4.00::numeric,'Time starts at current cycle start');
+select is((pg_temp.report()->'metrics'->>'average_resolution_hours')::numeric,3.00::numeric,'Cycle averages use reopening time even without SLA');
 select is((pg_temp.report('{"from":"2026-06-01","to":"2026-06-02","sla":"met"}')->'metrics'->>'total')::integer,1,'SLA status filter applied');
 select is(jsonb_array_length(pg_temp.report('{"from":"2026-06-01","to":"2026-06-02","status":"closed"}')->'groups'),0,'Small groups suppressed');
 select is((pg_temp.report('{"from":"2026-05-01","to":"2026-05-02"}')->'metrics'->>'total')::integer,0,'Empty cohorts return zero counts');
