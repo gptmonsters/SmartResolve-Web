@@ -1,3 +1,4 @@
+import { PlatformManagement } from '../management/LocalManagement'
 import { ComplaintNotifications } from '../complaint-workspace/CaseServices'
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
@@ -708,6 +709,12 @@ function Workspace({ session }: { session: Session }) {
                 >
                   Institution complaint management
                 </ActionLink>
+                <ActionLink appearance="outline" to={'/portal/institution-admin/reports?institution=' + encodeURIComponent(current)}>
+                  Reports and analytics
+                </ActionLink>
+                <ActionLink appearance="outline" to={'/portal/institution-admin/settings?institution=' + encodeURIComponent(current)}>
+                  Institution settings
+                </ActionLink>
               </div>
             </Panel>
           )}
@@ -1027,7 +1034,7 @@ export default function LocalOnboarding({ stage, invitation = '' }: { stage: Sta
               ) : stage === 'accept' ? (
                 <Accept token={invitation} />
               ) : stage === 'review' ? (
-                <ReviewQueue />
+                <><PlatformManagement key={session.user.id} /><ReviewQueue /></>
               ) : stage === 'workspace' ? (
                 <Workspace session={session} />
               ) : (

@@ -32,27 +32,38 @@ const transport = nodemailer.createTransport({
   connectionTimeout: 10000,
   socketTimeout: 30000,
 });
-console.log(
-  await processComplaintServices({
-    rpc: async (name, data) => {
-      const response = await fetch(api.origin + "/rest/v1/rpc/" + name, {
-        method: "POST",
-        headers: {
-          apikey: config.SERVICE_ROLE_KEY,
-          authorization: "Bearer " + config.SERVICE_ROLE_KEY,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
-      if (!response.ok)
-        throw new Error("Local outbox RPC failed (" + response.status + ").");
-      const body = await response.text();
-      return body ? JSON.parse(body) : null;
+const rpc = async (name, data) => {
+  const response = await fetch(api.origin + "/rest/v1/rpc/" + name, {
+    method: "POST",
+    headers: {
+      apikey: config.SERVICE_ROLE_KEY,
+      authorization: "Bearer " + config.SERVICE_ROLE_KEY,
+      "content-type": "application/json",
     },
-    send: async (mail) =>
+    body: JSON.stringify(data),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok)
+    throw new Error("Local outbox RPC failed (" + response.status + ").");
+  const body = await response.text();
+  return body ? JSON.parse(body) : null;
+};
+
+let result;
+try {
+  result = await processComplaintServices({
+    rpc,
+    send: (mail) =>
       transport.sendMail({
         ...mail,
         from: "SmartResolve Local <notifications@example.test>",
       }),
-  }),
-);
+  });
+} catch (error) {
+  await rpc("record_complaint_worker_run", { succeeded: false }).catch(() => {
+    console.error("Complaint worker heartbeat could not be recorded.");
+  });
+  throw error;
+}
+await rpc("record_complaint_worker_run", { succeeded: true });
+console.log(result);
