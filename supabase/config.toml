@@ -3,7 +3,7 @@ project_id = "smartresolve-tenant-foundation"
 [api]
 enabled = true
 port = 54321
-schemas = ["public", "graphql_public"]
+schemas = ["public", "graphql_public", "platform_api"]
 extra_search_path = ["public", "extensions"]
 
 [db]
@@ -22,7 +22,14 @@ enabled = true
 site_url = "http://localhost:5173"
 jwt_expiry = 3600
 enable_signup = true
-additional_redirect_urls = ["http://localhost:5173/auth/callback", "http://127.0.0.1:5173/auth/callback"]
+additional_redirect_urls = [
+  "http://localhost:5173/auth/callback",
+  "http://127.0.0.1:5173/auth/callback",
+  "http://localhost:5173/platform-auth/recovery",
+  "http://127.0.0.1:5173/platform-auth/recovery",
+  "http://localhost:5173/platform-auth/activate",
+  "http://127.0.0.1:5173/platform-auth/activate"
+]
 enable_anonymous_sign_ins = false
 
 [auth.email]

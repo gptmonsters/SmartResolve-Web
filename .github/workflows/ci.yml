@@ -31,6 +31,20 @@ jobs:
       - run: npm test
       - run: npm run build
 
+      - name: Verify production Auth remains locked with flags configured
+        env:
+          VITE_PLATFORM_AUTH: "true"
+          VITE_PLATFORM_ORIGIN: https://smart-resolve-web.vercel.app
+          VITE_PLATFORM_SUPABASE_URL: https://wrmbubtkhjzhdbepcpdq.supabase.co
+          VITE_PLATFORM_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture
+          VITE_LOCAL_ONBOARDING: "true"
+        run: |
+          npm run build
+          if grep -ERl 'smartresolve-platform-session|open_console|platform-auth/recovery|Local backend test environment|Local complaint workspace' dist/assets/*.js; then
+            echo "Production bundle includes live platform or local institution code."
+            exit 1
+          fi
+
   database:
     name: Database lint and pgTAP
     runs-on: ubuntu-24.04
@@ -52,7 +66,7 @@ jobs:
       - name: Apply migrations to fresh local Supabase PostgreSQL
         run: supabase db start
       - name: Lint public and private application schemas
-        run: supabase db lint --local --schema public,app_private --level warning --fail-on warning
+        run: supabase db lint --local --schema public,app_private,platform_api --level warning --fail-on warning
       - name: Run pgTAP
         run: supabase test db --local
       - name: Stop local database
