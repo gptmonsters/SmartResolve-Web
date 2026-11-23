@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(9);
+select plan(11);
 select is(
   app_private.sla_business_add('2026-03-06 21:00:00+00',120,'America/New_York',
     array[1,2,3,4,5]::smallint[],'09:00','17:00',array['2026-03-09']::date[]),
@@ -20,5 +20,9 @@ select is((select count(*) from pg_class c join pg_namespace n on n.oid=c.relnam
   where n.nspname='app_private' and c.relrowsecurity and c.relname in
   ('complaint_attachments','sla_policies','complaint_deadlines','sla_escalations','notifications','notification_preferences','notification_deliveries')),
   7::bigint,'All service tables enable RLS');
+select ok(not has_function_privilege('authenticated','app_private.notification_event_allowed(uuid,uuid,uuid,text)','execute'),
+  'Browser cannot probe invitation event eligibility directly');
+select ok(not app_private.notification_event_allowed(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),'staff_invited'),
+  'Unknown invitation events are hidden');
 select * from finish();
 rollback;

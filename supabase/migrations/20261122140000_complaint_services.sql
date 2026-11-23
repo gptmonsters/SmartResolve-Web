@@ -190,6 +190,17 @@ language sql stable set search_path='' as $$
    )
  );
 $$;
+-- Invitation notices are scoped to the intended verified mailbox and hidden when a pending invite ceases to be usable.
+create function app_private.notification_event_allowed(recipient uuid, tenant uuid, event_key uuid, event_kind text)
+returns boolean language sql stable set search_path='' as $$
+  select event_kind not in ('staff_invited','student_activation_invited') or exists (
+    select 1 from app_private.onboarding_invitations i
+    join auth.users u on u.id=recipient and lower(u.email)=i.recipient
+    where (i.institution_id,i.id)=(tenant,event_key) and i.revoked_at is null
+      and (i.accepted_by=recipient or (i.accepted_at is null and i.expires_at>now()))
+  );
+$$;
+
 create function app_private.notify_recipient(recipient uuid, tenant uuid, case_id uuid, audience text, source uuid, event_kind text)
 returns void language plpgsql set search_path='' as $$
 declare notification uuid;
@@ -314,6 +325,7 @@ begin
       update app_private.notifications n set read_at=coalesce(read_at,now())
       where n.recipient_id=actor and n.id=(data->>'id')::uuid
         and app_private.notification_allowed(actor,n.institution_id,n.complaint_id,n.scope)
+        and app_private.notification_event_allowed(actor,n.institution_id,n.event_key,n.kind)
         and (n.scope<>'admin' or auth.jwt()->>'aal'='aal2');
       return jsonb_build_object('updated',found);
     end if;
@@ -327,6 +339,7 @@ begin
       select n.id,n.kind,n.institution_id,n.complaint_id,n.scope,n.read_at,n.created_at
       from app_private.notifications n where n.recipient_id=actor
         and app_private.notification_allowed(actor,n.institution_id,n.complaint_id,n.scope)
+        and app_private.notification_event_allowed(actor,n.institution_id,n.event_key,n.kind)
         and (n.scope<>'admin' or auth.jwt()->>'aal'='aal2')
         and coalesce((select in_app from app_private.notification_preferences where user_id=actor),true)
     )
@@ -416,6 +429,14 @@ begin
       and not exists(select 1 from app_private.sla_escalations e where e.deadline_id=d.id and e.kind=t.kind)
     order by t.threshold,d.id,t.kind limit 100 for update of c skip locked
   loop
+    -- The candidate query can predate acquisition of the complaint lock.
+    -- Read current state again before emitting anything for a superseded deadline.
+    if not exists (
+      select 1 from app_private.complaint_deadlines d
+      join app_private.complaints c on (c.institution_id,c.id)=(d.institution_id,d.complaint_id)
+      join public.institutions i on i.id=d.institution_id
+      where d.id=due.id and d.replaced_at is null and c.status<>'closed' and i.status='active'
+    ) then continue; end if;
     insert into app_private.sla_escalations(institution_id,complaint_id,deadline_id,kind,recommendation)
       values(due.institution_id,due.complaint_id,due.id,due.kind,case when due.kind='escalated' then due.recommendation end)
       on conflict(deadline_id,kind) do nothing returning id into event_id;
@@ -449,14 +470,15 @@ begin
   end if;
   update app_private.notification_deliveries set state='failed',last_error='lease_expired',lease_id=null,leased_until=null
     where state='queued' and attempts>=8 and leased_until<=now();
-  select n.id,n.kind,u.email,n.recipient_id,n.institution_id,n.complaint_id,n.scope,
+  select n.id,n.kind,n.event_key,u.email,n.recipient_id,n.institution_id,n.complaint_id,n.scope,
     coalesce(pref.email,false) as email_enabled
     into job from app_private.notification_deliveries d join app_private.notifications n on n.id=d.notification_id
     join auth.users u on u.id=n.recipient_id left join app_private.notification_preferences pref on pref.user_id=n.recipient_id
     where d.state='queued' and d.attempts<8 and d.next_attempt_at<=now() and (d.leased_until is null or d.leased_until<=now())
     order by d.next_attempt_at,n.id limit 1 for update of d skip locked;
   if not found then return null; end if;
-  if not job.email_enabled or not app_private.notification_allowed(job.recipient_id,job.institution_id,job.complaint_id,job.scope) then
+  if not job.email_enabled or not app_private.notification_allowed(job.recipient_id,job.institution_id,job.complaint_id,job.scope)
+    or not app_private.notification_event_allowed(job.recipient_id,job.institution_id,job.event_key,job.kind) then
     update app_private.notification_deliveries set state='cancelled',lease_id=null,leased_until=null where notification_id=job.id;
     return '{"cancelled":true}'::jsonb;
   end if;
@@ -491,7 +513,8 @@ end; $$;
 
 revoke all on function app_private.sla_business_add(timestamptz,integer,text,smallint[],time,time,date[]),
   app_private.sla_snapshot(app_private.complaints,timestamptz,uuid),
-  app_private.notification_allowed(uuid,uuid,uuid,text),app_private.notify_recipient(uuid,uuid,uuid,text,uuid,text),
+  app_private.notification_allowed(uuid,uuid,uuid,text),app_private.notification_event_allowed(uuid,uuid,uuid,text),
+  app_private.notify_recipient(uuid,uuid,uuid,text,uuid,text),
   app_private.notify_case(uuid,uuid,uuid,text,text[],uuid),app_private.on_complaint_service_event(),
   app_private.on_application_notification(),app_private.on_invitation_notification(),app_private.operate_complaint_services(text,jsonb),
   app_private.process_complaint_services(),app_private.notification_delivery(uuid,text,uuid),

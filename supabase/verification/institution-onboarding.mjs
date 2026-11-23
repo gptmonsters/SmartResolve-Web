@@ -255,7 +255,10 @@ await invalidInvite(student, studentToken, '73')
 await valid(student, 'accept', { token: studentToken, admissionNumber: '00073' })
 assert.ok((await inbox(student)).items.some((item) => item.kind === 'student_activation_invited'))
 await invalidInvite(student, studentToken, '00073')
+const officerNotice = (await inbox(officer)).items.find((item) => item.kind === 'staff_invited')
+assert.ok(officerNotice)
 await valid(admin, 'revoke', { institutionId, invitationId: staff.invitationId })
+assert.ok(!(await inbox(officer)).items.some((item) => item.id === officerNotice.id))
 await invalidInvite(officer, officerToken)
 const otherAdminToken = await receiveInvite(email('second-applicant'))
 await valid(applicant2, 'accept', { token: otherAdminToken })
@@ -287,6 +290,7 @@ localSql(
     uuid(expired.invitationId),
 )
 await invalidInvite(officer, expiredToken)
+assert.ok(!(await inbox(officer)).items.some((item) => item.kind === 'staff_invited'))
 assert.ok(otherStaff.invitationId)
 console.log(
   'PASS email outbox, admin activation and MFA, student CSV/activation, revoked/expired/reused/wrong-recipient invitations, and multi-institution membership',
