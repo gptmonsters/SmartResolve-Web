@@ -191,13 +191,13 @@ language sql stable set search_path='' as $$
  );
 $$;
 -- Invitation notices are scoped to the intended verified mailbox and hidden when a pending invite ceases to be usable.
-create function app_private.notification_event_allowed(recipient uuid, tenant uuid, event_key uuid, event_kind text)
+create function app_private.notification_event_allowed(recipient_user uuid, tenant_id uuid, source_event uuid, event_kind text)
 returns boolean language sql stable set search_path='' as $$
   select event_kind not in ('staff_invited','student_activation_invited') or exists (
     select 1 from app_private.onboarding_invitations i
-    join auth.users u on u.id=recipient and lower(u.email)=i.recipient
-    where (i.institution_id,i.id)=(tenant,event_key) and i.revoked_at is null
-      and (i.accepted_by=recipient or (i.accepted_at is null and i.expires_at>now()))
+    join auth.users u on u.id=recipient_user and lower(u.email)=i.recipient
+    where (i.institution_id,i.id)=(tenant_id,source_event) and i.revoked_at is null
+      and (i.accepted_by=recipient_user or (i.accepted_at is null and i.expires_at>now()))
   );
 $$;
 

@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(11);
+select plan(12);
 select is(
   app_private.sla_business_add('2026-03-06 21:00:00+00',120,'America/New_York',
     array[1,2,3,4,5]::smallint[],'09:00','17:00',array['2026-03-09']::date[]),
@@ -24,5 +24,13 @@ select ok(not has_function_privilege('authenticated','app_private.notification_e
   'Browser cannot probe invitation event eligibility directly');
 select ok(not app_private.notification_event_allowed(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),'staff_invited'),
   'Unknown invitation events are hidden');
+select skip('Storage schema unavailable in this PostgreSQL environment',1)
+where to_regclass('storage.objects') is null;
+select ok(exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
+    and policyname='complaint_objects_fail_closed' and permissive='RESTRICTIVE'
+    and roles @> array['anon','authenticated']::name[] and cmd='ALL'
+    and qual like '%complaint-attachments%' and with_check like '%complaint-attachments%'),
+    'Storage policy fails closed for browser roles')
+where to_regclass('storage.objects') is not null;
 select * from finish();
 rollback;
