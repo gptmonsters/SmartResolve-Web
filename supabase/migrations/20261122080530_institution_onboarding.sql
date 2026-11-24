@@ -511,12 +511,6 @@ begin
     execute format('alter table app_private.%I enable row level security',relation);
     execute format('revoke all on app_private.%I from public, anon, authenticated, service_role',relation);
   end loop;
-  if to_regclass('storage.buckets') is not null then
-    execute $sql$insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
-      values('institution-verification','institution-verification',false,5242880,
-        array['application/pdf','image/jpeg','image/png','image/webp'])
-      on conflict(id) do nothing$sql$;
-  end if;
 end; $$;
 
 revoke all on function app_private.onboarding_email(text), app_private.onboarding_text(text,integer),

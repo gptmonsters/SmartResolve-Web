@@ -1,17 +1,4 @@
--- Existing buckets with conflicting visibility or limits must be reviewed manually.
-do $$
-declare conflict boolean;
-begin
-  if to_regclass('storage.buckets') is not null then
-    execute $check$select exists (
-      select 1 from storage.buckets where id='institution-verification' and
-      (public is distinct from false or file_size_limit is distinct from 5242880 or
-       allowed_mime_types is distinct from array['application/pdf','image/jpeg','image/png','image/webp'])
-    )$check$ into conflict;
-    if conflict then raise exception 'Existing verification bucket configuration conflicts with the migration'; end if;
-  end if;
-end; $$;
-
+-- Verification metadata is independent of deferred Storage provisioning.
 create unique index student_onboarding_email on public.student_records(institution_id,intended_email)
   where intended_email is not null;
 create index verification_documents_application on app_private.verification_documents(application_id,created_at);

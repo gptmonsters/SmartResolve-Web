@@ -24,13 +24,19 @@ select ok(not has_function_privilege('authenticated','app_private.notification_e
   'Browser cannot probe invitation event eligibility directly');
 select ok(not app_private.notification_event_allowed(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),'staff_invited'),
   'Unknown invitation events are hidden');
-select skip('Storage schema unavailable in this PostgreSQL environment',1)
-where to_regclass('storage.objects') is null;
-select ok(exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
-    and policyname='complaint_objects_fail_closed' and permissive='RESTRICTIVE'
-    and roles @> array['anon','authenticated']::name[] and cmd='ALL'
-    and qual like '%complaint-attachments%' and with_check like '%complaint-attachments%'),
-    'Storage policy fails closed for browser roles')
-where to_regclass('storage.objects') is not null;
+create function pg_temp.application_storage_buckets_absent() returns boolean language plpgsql as $$
+declare absent boolean;
+begin
+  if to_regclass('storage.buckets') is null then
+    return true;
+  end if;
+  execute 'select not exists(select 1 from storage.buckets where id in ($1,$2))'
+    into absent using 'complaint-attachments','institution-verification';
+  return absent;
+end; $$;
+select ok(pg_temp.application_storage_buckets_absent()
+  and not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
+    and policyname='complaint_objects_fail_closed'),
+  'Fresh initial migrations do not provision application buckets or a managed object policy');
 select * from finish();
 rollback;

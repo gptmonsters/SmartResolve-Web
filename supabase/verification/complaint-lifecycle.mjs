@@ -271,6 +271,18 @@ localSql(`insert into app_private.complaint_attachments(institution_id,complaint
   insert into app_private.complaint_attachments(institution_id,complaint_id,uploaded_by,mime_type,bytes,expires_at,retain_until)
   values (${uuid(tenant)},${uuid(complaintId)},${uuid(jwt(student).sub)},'image/png',10,now()-interval '1 minute',now())`);
 assert.deepEqual((await caseServices(admin)).attachments, []);
+const cleanKey = randomUUID();
+localSql(`insert into app_private.complaint_attachments(institution_id,complaint_id,uploaded_by,object_key,mime_type,bytes,state,retain_until)
+  values (${uuid(tenant)},${uuid(complaintId)},${uuid(jwt(student).sub)},${uuid(cleanKey)},'application/pdf',100,'clean',now()+interval '1 day')`);
+const withCleanMetadata = await caseServices(admin);
+assert.equal(withCleanMetadata.uploadsEnabled, false);
+assert.equal(withCleanMetadata.attachments.length, 1);
+assert.deepEqual(Object.keys(withCleanMetadata.attachments[0]).sort(), ['bytes', 'id', 'type']);
+assert.ok(!JSON.stringify(withCleanMetadata).includes(cleanKey));
+for (const operation of ['reserve_upload', 'preview_attachment', 'download_attachment', 'sign_attachment']) {
+  denied(await service(admin, operation, { complaintId, attachmentId: withCleanMetadata.attachments[0].id }), [503], operation);
+}
+
 assert.ok(!JSON.stringify(await caseServices(admin)).includes(storageKey));
 const adminInbox = await services(admin, "inbox");
 const adminNotice = adminInbox.items.find(

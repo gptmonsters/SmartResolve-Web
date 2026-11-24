@@ -10,7 +10,8 @@
       "backend/core-complaints": false,
       "backend/complaint-services": false,
       "backend/reporting-governance": false,
-      "backend/platform-auth-foundation": false
+      "backend/platform-auth-foundation": false,
+      "backend/storage-migration-compatibility": false
     }
   },
   "headers": [
