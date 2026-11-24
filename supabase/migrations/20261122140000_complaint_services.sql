@@ -14,23 +14,8 @@ create table app_private.complaint_attachments (
 );
 create index complaint_attachments_case on app_private.complaint_attachments(institution_id,complaint_id,state);
 create index complaint_attachments_retention on app_private.complaint_attachments(retain_until);
-do $$
-declare compatible boolean;
-begin
-  if to_regclass('storage.buckets') is not null then
-    execute $sql$insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
-      values('complaint-attachments','complaint-attachments',false,5242880,array['application/pdf','image/jpeg','image/png','image/webp'])
-      on conflict(id) do nothing$sql$;
-    execute $sql$select exists(select 1 from storage.buckets where id='complaint-attachments' and public=false
-      and file_size_limit=5242880 and allowed_mime_types=array['application/pdf','image/jpeg','image/png','image/webp'])$sql$ into compatible;
-    if not compatible then raise exception 'Conflict with existing complaint attachment bucket'; end if;
-    -- Restrictive policy also blocks access if an unrelated permissive policy is added.
-    execute $sql$create policy complaint_objects_fail_closed on storage.objects as restrictive
-      for all to anon, authenticated using (bucket_id <> 'complaint-attachments')
-      with check (bucket_id <> 'complaint-attachments')$sql$;
-  end if;
-end; $$;
-
+-- Managed Storage objects and buckets are provisioned only in a separately
+-- approved activation milestone. Attachment metadata remains private.
 create table app_private.sla_policies (
   id uuid primary key default gen_random_uuid(),
   institution_id uuid not null references public.institutions(id),
