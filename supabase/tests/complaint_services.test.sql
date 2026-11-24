@@ -24,19 +24,19 @@ select ok(not has_function_privilege('authenticated','app_private.notification_e
   'Browser cannot probe invitation event eligibility directly');
 select ok(not app_private.notification_event_allowed(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),'staff_invited'),
   'Unknown invitation events are hidden');
-create function pg_temp.complaint_bucket_absent() returns boolean language plpgsql as $$
+create function pg_temp.application_storage_buckets_absent() returns boolean language plpgsql as $$
 declare absent boolean;
 begin
   if to_regclass('storage.buckets') is null then
     return true;
   end if;
-  execute 'select not exists(select 1 from storage.buckets where id=$1)'
-    into absent using 'complaint-attachments';
+  execute 'select not exists(select 1 from storage.buckets where id in ($1,$2))'
+    into absent using 'complaint-attachments','institution-verification';
   return absent;
 end; $$;
-select ok(pg_temp.complaint_bucket_absent()
+select ok(pg_temp.application_storage_buckets_absent()
   and not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
     and policyname='complaint_objects_fail_closed'),
-  'Fresh initial migrations do not provision a complaint bucket or managed object policy');
+  'Fresh initial migrations do not provision application buckets or a managed object policy');
 select * from finish();
 rollback;
