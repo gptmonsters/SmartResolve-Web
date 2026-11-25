@@ -29,9 +29,17 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      - run: npm run build
+      - name: Verify default Production build stays in Demo Mode
+        env:
+          VITE_PLATFORM_AUTH: "false"
+        run: |
+          npm run build
+          if grep -ERl 'smartresolve-platform-session|open_console|platform-auth/recovery' dist/assets/*.js; then
+            echo "Default Production bundle includes live platform Auth."
+            exit 1
+          fi
 
-      - name: Verify production Auth remains locked with flags configured
+      - name: Verify opt-in build includes platform Auth only
         env:
           VITE_PLATFORM_AUTH: "true"
           VITE_PLATFORM_ORIGIN: https://smart-resolve-web.vercel.app
@@ -40,8 +48,9 @@ jobs:
           VITE_LOCAL_ONBOARDING: "true"
         run: |
           npm run build
-          if grep -ERl 'smartresolve-platform-session|open_console|platform-auth/recovery|Local backend test environment|Local complaint workspace' dist/assets/*.js; then
-            echo "Production bundle includes live platform or local institution code."
+          grep -ERl 'smartresolve-platform-session' dist/assets/*.js >/dev/null
+          if grep -ERl 'Local backend test environment|Local complaint workspace|Local institution administration' dist/assets/*.js; then
+            echo "Production bundle includes local institution code."
             exit 1
           fi
 

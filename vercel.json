@@ -11,7 +11,8 @@
       "backend/complaint-services": false,
       "backend/reporting-governance": false,
       "backend/platform-auth-foundation": false,
-      "backend/storage-migration-compatibility": false
+      "backend/storage-migration-compatibility": false,
+      "release/platform-auth-production": false
     }
   },
   "headers": [

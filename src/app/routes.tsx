@@ -112,7 +112,7 @@ const LocalManagement =
     : null
 
 // Production activation requires a separate reviewed release change and its environment flag.
-const platformAuthReleaseApproved = false
+const platformAuthReleaseApproved = true
 const LivePlatformLogin =
   (import.meta.env.DEV || platformAuthReleaseApproved) && import.meta.env.VITE_PLATFORM_AUTH === 'true'
     ? lazy(() => import('../features/platform-auth/LivePlatformLogin'))
