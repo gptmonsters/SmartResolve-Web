@@ -29,7 +29,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      - name: Verify default Production build stays in Demo Mode
+      - name: Verify emergency flag disables platform Auth
         env:
           VITE_PLATFORM_AUTH: "false"
         run: |
@@ -39,12 +39,8 @@ jobs:
             exit 1
           fi
 
-      - name: Verify opt-in build includes platform Auth only
+      - name: Verify default Production build includes platform Auth only
         env:
-          VITE_PLATFORM_AUTH: "true"
-          VITE_PLATFORM_ORIGIN: https://smart-resolve-web.vercel.app
-          VITE_PLATFORM_SUPABASE_URL: https://wrmbubtkhjzhdbepcpdq.supabase.co
-          VITE_PLATFORM_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture
           VITE_LOCAL_ONBOARDING: "true"
         run: |
           npm run build

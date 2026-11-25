@@ -3,6 +3,9 @@ import { createClient } from '@supabase/supabase-js'
 export const reviewerPath = '/#/platform-reviewer'
 export const recoveryPath = '/platform-auth/recovery'
 export const activationPath = '/platform-auth/activate'
+const productionOrigin = 'https://smart-resolve-web.vercel.app'
+// Supabase publishable keys are intended for browser bundles.
+const productionPublishableKey = 'sb_publishable_rMkwbEf1_JSIZGVjQCEe7A_-nh11g4O'
 const productionEndpoint = 'https://wrmbubtkhjzhdbepcpdq.supabase.co'
 
 export function platformConfiguration(config: {
@@ -30,7 +33,7 @@ export function platformConfiguration(config: {
         if (!encoded || JSON.parse(atob(encoded)).role !== 'anon') return null
       }
     } else if (
-      site.protocol !== 'https:' ||
+      site.origin !== productionOrigin ||
       endpoint.origin !== productionEndpoint ||
       !/^sb_publishable_[\w-]+$/.test(config.key)
     )
@@ -42,13 +45,13 @@ export function platformConfiguration(config: {
 }
 
 export function createPlatformClient() {
-  if (import.meta.env.VITE_PLATFORM_AUTH !== 'true') return null
+  if (import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_AUTH !== 'true' : import.meta.env.VITE_PLATFORM_AUTH === 'false') return null
   const settings = platformConfiguration({
     development: import.meta.env.DEV,
     origin: window.location.origin,
-    site: import.meta.env.VITE_PLATFORM_ORIGIN ?? '',
-    endpoint: import.meta.env.VITE_PLATFORM_SUPABASE_URL ?? '',
-    key: import.meta.env.VITE_PLATFORM_SUPABASE_PUBLISHABLE_KEY ?? '',
+    site: import.meta.env.DEV ? (import.meta.env.VITE_PLATFORM_ORIGIN ?? '') : productionOrigin,
+    endpoint: import.meta.env.DEV ? (import.meta.env.VITE_PLATFORM_SUPABASE_URL ?? '') : productionEndpoint,
+    key: import.meta.env.DEV ? (import.meta.env.VITE_PLATFORM_SUPABASE_PUBLISHABLE_KEY ?? '') : productionPublishableKey,
   })
   if (!settings) return null
   return createClient(settings.endpoint, settings.key, {
