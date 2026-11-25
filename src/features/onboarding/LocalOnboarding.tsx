@@ -612,6 +612,25 @@ export function ReviewQueue({ send = onboardingRequest }: { send?: typeof onboar
 function Workspace({ session }: { session: Session }) {
   const [tenants, setTenants] = useState<Tenant[]>([])
   const [current, setCurrent] = useState('')
+  const [workspaceError, setWorkspaceError] = useState('')
+  const [workspaceLoading, setWorkspaceLoading] = useState(true)
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      try {
+        const { data, error } = await client().from('institutions').select('id,code,name').order('name')
+        if (!active) return
+        if (error) throw error
+        setTenants(data)
+        if (data.length === 1) setCurrent(data[0].id)
+      } catch {
+        if (active) setWorkspaceError('Could not load your institutions. Refresh this page to try again.')
+      } finally {
+        if (active) setWorkspaceLoading(false)
+      }
+    })()
+    return () => { active = false }
+  }, [])
   const [manage, setManage] = useState(false)
   const [rows, setRows] = useState<StudentInput[]>([])
   const [batch, setBatch] = useState<Batch | null>(null)
@@ -650,22 +669,11 @@ function Workspace({ session }: { session: Session }) {
       {(run, busy) => (
         <>
           <ComplaintNotifications key={session.user.id} />
-          <Button
-            appearance="outline"
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                const { data, error } = await client()
-                  .from('institutions')
-                  .select('id,code,name')
-                  .order('name')
-                if (error) throw error
-                setTenants(data)
-              })
-            }
-          >
-            Load my institutions
-          </Button>
+          {workspaceLoading && <p role="status">Loading your institutions…</p>}
+          {workspaceError && <p role="alert">{workspaceError}</p>}
+          {!workspaceLoading && !workspaceError && tenants.length === 0 && (
+            <p>You have no active institution memberships. Use your invitation to join an institution.</p>
+          )}
           <Field label="Institution workspace">
             <select
               value={current}
@@ -1038,7 +1046,7 @@ export default function LocalOnboarding({ stage, invitation = '' }: { stage: Sta
               ) : stage === 'review' ? (
                 <><PlatformManagement key={session.user.id} /><ReviewQueue /></>
               ) : stage === 'workspace' ? (
-                <Workspace session={session} />
+                <Workspace key={session.user.id} session={session} />
               ) : (
                 <div className="button-row">
                   <Link to="/register">Register your institution</Link>
