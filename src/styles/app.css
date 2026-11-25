@@ -1374,3 +1374,70 @@ th {
     flex: none;
   }
 }
+
+.platform-auth-main {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-height: calc(100svh - 76px);
+  padding-block: clamp(28px, 9vh, 90px);
+  padding-inline: clamp(16px, 5vw, 32px);
+}
+.auth-screen {
+  width: min(100%, 456px);
+  min-width: 0;
+  display: grid;
+  gap: 22px;
+  padding: clamp(20px, 5vw, 34px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 5px);
+  box-shadow: var(--shadow);
+  animation: auth-enter 160ms ease-out;
+}
+.auth-screen-wide { width: min(100%, 960px); }
+.auth-screen-heading { display: grid; gap: 9px; justify-items: start; }
+.auth-screen-heading h1 { margin: 0; font-size: clamp(1.5rem, 6vw, 1.85rem); line-height: 1.2; letter-spacing: -.025em; }
+.auth-screen-heading h1:focus { outline: none; }
+.auth-screen-heading p, .auth-hint { margin: 0; color: var(--muted); line-height: 1.55; }
+.auth-screen-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: var(--tint);
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+.auth-form, .auth-nav { display: grid; gap: 14px; min-width: 0; }
+.auth-nav { padding-top: 17px; border-top: 1px solid var(--border); }
+.auth-screen .button { min-height: 46px; text-align: center; justify-content: center; }
+.auth-field { display: grid; gap: 6px; min-width: 0; }
+.auth-field label { font-size: .9rem; font-weight: 650; }
+.auth-field-control { position: relative; min-width: 0; }
+.auth-field-control input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 10px;
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 8px 12px 8px 41px;
+  font: inherit;
+}
+.auth-field-password input { padding-inline-end: 54px; }
+.auth-field-control .auth-input-icon,
+.auth-field-control .icon { position: absolute; top: 50%; transform: translateY(-50%); }
+.auth-field-control .auth-input-icon { left: 13px; color: var(--muted); pointer-events: none; }
+.auth-field-control .icon { right: 2px; min-width: 44px; min-height: 44px; border-color: transparent; }
+.auth-hint { font-size: .85rem; }
+.auth-feedback, .auth-progress { margin: 0; padding: 10px 12px; line-height: 1.5; border-radius: 9px; background: var(--tint); color: var(--text); }
+.auth-error { border-inline-start: 3px solid var(--danger); }
+.auth-progress { display: flex; align-items: center; gap: 8px; }
+.auth-progress svg { animation: auth-spin .9s linear infinite; }
+@keyframes auth-enter { from { opacity: .65; transform: translateY(4px); } }
+@keyframes auth-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .auth-screen, .auth-progress svg { animation: none; } }
