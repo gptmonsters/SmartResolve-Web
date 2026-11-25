@@ -9,7 +9,6 @@ import {
   MailCheck,
   ShieldCheck,
   ShieldPlus,
-  UserRoundPlus,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
@@ -189,20 +188,6 @@ function Console({ client }: { client: Client }) {
       if (result.error) throw new Error('Sign-in failed. Verify your email or check your credentials.')
     })
   }
-  const register = (event: FormEvent<HTMLFormElement>) => {
-    const values = formValues(event)
-    run(async () => {
-      const result = await client.auth.signUp({
-        email: field(values, 'email').trim(),
-        password: field(values, 'password'),
-        options: { emailRedirectTo: window.location.origin + activationPath },
-      })
-      if (result.error)
-        throw new Error('Registration could not be completed. Check your details and try again.')
-      navigate('/platform-auth/verify-email')
-    })
-  }
-
   const recover = (event: FormEvent<HTMLFormElement>) => {
     const values = formValues(event)
     run(async () => {
@@ -295,43 +280,6 @@ function Console({ client }: { client: Client }) {
     )
   }
   if (!session) {
-    if (pathname === '/platform-auth/register') {
-      return (
-        <AuthScreen
-          title="Register New Account"
-          description="Create your account and verify your email before platform access can be approved."
-          icon={UserRoundPlus}
-        >
-          <form className="auth-form" onSubmit={register}>
-            <AuthInput
-              label="Registration email"
-              name="email"
-              icon={Mail}
-              type="email"
-              autoComplete="email"
-              required
-            />
-            <AuthInput
-              label="Choose a password"
-              name="password"
-              icon={LockKeyhole}
-              type="password"
-              autoComplete="new-password"
-              minLength={12}
-              hint="Use at least 12 characters."
-              required
-            />
-            {feedback}
-            <Button appearance="primary" type="submit" disabled={busy}>
-              Create account
-            </Button>
-          </form>
-          <nav className="auth-nav" aria-label="Authentication">
-            {back}
-          </nav>
-        </AuthScreen>
-      )
-    }
     if (pathname === '/platform-auth/forgot-password') {
       return (
         <AuthScreen
@@ -411,9 +359,6 @@ function Console({ client }: { client: Client }) {
           </Button>
         </form>
         <nav className="auth-nav" aria-label="Account options">
-          <ActionLink to="/platform-auth/register" appearance="outline">
-            Register New Account
-          </ActionLink>
           <ActionLink to="/platform-auth/forgot-password" appearance="outline">
             Forgot Password
           </ActionLink>
@@ -426,7 +371,7 @@ function Console({ client }: { client: Client }) {
     return (
       <AuthScreen
         title={pathname === activationPath ? 'Email Verification' : 'Platform access unavailable'}
-        description="This session does not have platform access. If you just registered, wait for the platform operator to approve your setup."
+        description="This session does not have an active platform administrator grant."
         icon={ShieldCheck}
       >
         {feedback}

@@ -122,7 +122,7 @@ const LivePlatformLogin =
 export function AppRoutes() {
   const { pathname, hash, search } = useLocation()
   if (LivePlatformLogin && ((pathname === '/' && hash === '#/platform-reviewer') || pathname === '/platform-admin' ||
-    /^\/platform-auth\/(activate|recovery|register|forgot-password|verify-email|mfa-setup|mfa-verify)$/.test(pathname))) {
+    /^\/platform-auth\/(activate|recovery|forgot-password|verify-email|mfa-setup|mfa-verify)$/.test(pathname))) {
     return <Suspense fallback={<p role="status">Loading platform sign-in…</p>}><LivePlatformLogin /></Suspense>
   }
   if (LocalManagement && /^\/portal\/institution-admin\/(reports|settings)$/.test(pathname)) {
