@@ -47,18 +47,22 @@ function Console({ client }: { client: Client }) {
       const result =
         path === activationPath && hash
           ? await client.auth.verifyOtp({ token_hash: hash, type: 'invite' })
-          : path === recoveryPath && code
+          : (path === recoveryPath || path === activationPath) && code
             ? await client.auth.exchangeCodeForSession(code)
             : null
       if (!result || result.error || !result.data.session) {
         setError(
-          'This link is invalid or expired. Open the newest link in the browser where you requested it.',
+          path === activationPath && code
+            ? 'If this link opened in a different tab, return to the registration tab and sign in with your chosen password.'
+            : 'This link is invalid or expired. Open the newest link in the browser where you requested it.',
         )
         return
       }
-      const purpose = path === activationPath ? 'invite' : 'recovery'
-      sessionStorage.setItem(intentKey, purpose)
+      const purpose = path === recoveryPath ? 'recovery' : hash ? 'invite' : null
+      if (purpose) sessionStorage.setItem(intentKey, purpose)
+      else sessionStorage.removeItem(intentKey)
       setIntent(purpose)
+      if (!purpose) setMessage('Email confirmed. A platform operator must approve your setup before access.')
     })()
       .catch(() => setError('The authentication link could not be verified.'))
       .finally(() => setCallbackPending(false))
@@ -166,6 +170,19 @@ function Console({ client }: { client: Client }) {
       setShowPassword(false)
     })
   }
+  const register = (event: FormEvent<HTMLFormElement>) => {
+    const values = formValues(event)
+    run(async () => {
+      const result = await client.auth.signUp({
+        email: field(values, 'email').trim(),
+        password: field(values, 'password'),
+        options: { emailRedirectTo: window.location.origin + activationPath },
+      })
+      if (result.error) throw new Error('Registration could not be completed. Check your details and try again.')
+      setMessage('Check your email for a confirmation link. After confirming it, return to this tab and sign in. Platform access requires operator approval and MFA.')
+    })
+  }
+
   const recover = (event: FormEvent<HTMLFormElement>) => {
     const values = formValues(event)
     run(async () => {
@@ -251,6 +268,18 @@ function Console({ client }: { client: Client }) {
               Sign in
             </Button>
           </form>
+          <details>
+            <summary>Register New Account</summary>
+            <form className="stack" onSubmit={register}>
+              <Field label="Registration email">
+                <input name="email" type="email" autoComplete="email" required />
+              </Field>
+              <Field label="Choose a password">
+                <input name="password" type="password" autoComplete="new-password" minLength={12} required />
+              </Field>
+              <Button type="submit" appearance="outline" disabled={busy}>Create account</Button>
+            </form>
+          </details>
           <details>
             <summary>Recover your password</summary>
             <form className="stack" onSubmit={recover}>
