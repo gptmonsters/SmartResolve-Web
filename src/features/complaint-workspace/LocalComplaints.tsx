@@ -82,7 +82,7 @@ const labels: Record<string, string> = {
 const readable = (value: string) => value.replaceAll('_', ' ')
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : 'Request failed.')
 async function rpc<T>(operation: string, data: Record<string, unknown>): Promise<T> {
-  if (!localClient) throw new Error('Local complaint access is unavailable.')
+  if (!localClient) throw new Error('Complaint access is unavailable.')
   const response = await localClient.rpc('complaint_request', { operation, data })
   if (response.error) throw new Error(response.error.message)
   return response.data as T
@@ -398,7 +398,7 @@ function Queue({
                 onSubmit={(event) => {
                   const fields = formValues(event)
                   run(async () => {
-                    if (!localClient) throw new Error('Local complaint access is unavailable.')
+                    if (!localClient) throw new Error('Complaint access is unavailable.')
                     const { error } = await localClient.from('organization_units').insert({
                       institution_id: institutionId,
                       name: fields.name,
@@ -844,13 +844,13 @@ export default function LocalComplaints({
   return (
     <PublicFrame>
       <div className="public-shell public-section narrow">
-        <Heading title={title} description="Local complaint workspace. Use synthetic information only." />
+        <Heading title={title} description="Manage complaints in your institution workspace." />
         <div className="stack">
           <ActionLink appearance="outline" to="/onboarding/workspace">
             Change institution or role
           </ActionLink>
           {!localClient ? (
-            <p role="alert">Local complaint services require a loopback endpoint and a publishable key.</p>
+            <p role="alert">Complaint services are currently unavailable.</p>
           ) : loading ? (
             <p role="status">Checking session…</p>
           ) : !session ? (

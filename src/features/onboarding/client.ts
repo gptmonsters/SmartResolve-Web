@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 
-// Production bundles always use the existing demo.
+import { productionEndpoint, productionOrigin, productionPublishableKey } from '../platform-auth/client'
 export function localBackendAllowed(enabled: boolean, origin: string, endpoint: string) {
   if (!enabled) return false
   try {
@@ -33,6 +33,12 @@ function publicKey(key: string) {
 }
 
 export const localClient =
+  import.meta.env.PROD && origin === productionOrigin
+    ? createClient(productionEndpoint, productionPublishableKey, {
+        db: { schema: 'institution_api' },
+        auth: { flowType: 'pkce', storageKey: 'smartresolve-institution-session', detectSessionInUrl: true },
+      })
+    :
   localBackendAllowed(
     import.meta.env.DEV && import.meta.env.VITE_LOCAL_ONBOARDING === 'true',
     origin,
@@ -47,7 +53,7 @@ export async function onboardingRequest<T>(
   operation: string,
   data: Record<string, unknown> = {},
 ): Promise<T> {
-  if (!localClient) throw new Error('Local onboarding is unavailable.')
+  if (!localClient) throw new Error('Onboarding is unavailable.')
   const { data: result, error } = await localClient.rpc('onboarding_request', { operation, data })
   if (error) throw new Error(error.message)
   if (result?.error) throw new Error(result.error)

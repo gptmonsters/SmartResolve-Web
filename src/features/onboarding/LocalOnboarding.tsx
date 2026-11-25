@@ -49,7 +49,7 @@ const titles: Record<Stage, string> = {
   reset: 'Reset password',
 }
 const client = () => {
-  if (!localClient) throw new Error('Local onboarding is unavailable.')
+  if (!localClient) throw new Error('Onboarding is unavailable.')
   return localClient
 }
 const redirect = () => new URL('/auth/callback', location.origin).href
@@ -381,7 +381,7 @@ function Register() {
             <>
               {fill('evidence', 'Verification reference', 'text', false)}
               <p>
-                Document upload is unavailable until malware scanning is configured. Use synthetic text only.
+                Document upload is unavailable until malware scanning is configured.
               </p>
             </>
           )}
@@ -493,11 +493,11 @@ function Accept({ token }: { token: string }) {
     </Workflow>
   )
 }
-function ReviewQueue() {
-  const [apps, setApps] = useState<Application[]>([])
+export function ReviewQueue({ send = onboardingRequest }: { send?: typeof onboardingRequest }) {
+  const [apps, setApps] = useState<Application[] | null>(null)
   const [docs, setDocs] = useState<Record<string, VerificationDocument[]>>({})
   const [download, setDownload] = useState('')
-  const load = async () => setApps(await onboardingRequest<Application[]>('review_queue'))
+  const load = async () => setApps(await send<Application[]>('review_queue'))
   return (
     <Workflow>
       {(run, busy) => (
@@ -505,12 +505,13 @@ function ReviewQueue() {
           <Button appearance="outline" disabled={busy} onClick={() => run(load)}>
             Load applications
           </Button>
-          {download && (
+          {import.meta.env.DEV && download && (
             <a href={download} target="_blank" rel="noreferrer" className="inline-link">
               Open authorized document (expires in 60 seconds)
             </a>
           )}
-          {apps.map((app) => (
+          {apps?.length === 0 && <p>No institution applications found.</p>}
+          {apps?.map((app) => (
             <Panel key={app.id} title={app.institution_name}>
               <div className="stack">
                 <p>
@@ -519,7 +520,7 @@ function ReviewQueue() {
                 <p>{app.address}</p>
                 {app.evidence && <p>{app.evidence}</p>}
                 <p>New document intake is disabled until malware scanning is configured.</p>
-                <Button
+                {import.meta.env.DEV && <><Button
                   appearance="outline"
                   disabled={busy}
                   onClick={() =>
@@ -558,6 +559,7 @@ function ReviewQueue() {
                     )}
                   </div>
                 ))}
+                </>}
                 <ul>
                   {app.reviews.map((item) => (
                     <li key={item.id}>
@@ -571,7 +573,7 @@ function ReviewQueue() {
                     onSubmit={(event) => {
                       const form = payload(event)
                       run(async () => {
-                        await onboardingRequest('review', {
+                        await send('review', {
                           applicationId: app.id,
                           requestId: crypto.randomUUID(),
                           ...form,
@@ -1007,7 +1009,7 @@ export default function LocalOnboarding({ stage, invitation = '' }: { stage: Sta
   if (!localClient)
     return (
       <PublicFrame>
-        <p role="alert">Local onboarding requires a loopback endpoint and a publishable key.</p>
+        <p role="alert">Onboarding is currently unavailable.</p>
       </PublicFrame>
     )
   return (
@@ -1015,7 +1017,7 @@ export default function LocalOnboarding({ stage, invitation = '' }: { stage: Sta
       <div className="public-shell public-section narrow">
         <Heading
           title={titles[stage]}
-          description="Local backend test environment. Use synthetic information only."
+          description="Use your verified email to access SmartResolve."
         />
         {loading ? (
           <p role="status">Checking session…</p>
@@ -1028,7 +1030,7 @@ export default function LocalOnboarding({ stage, invitation = '' }: { stage: Sta
               {stage === 'track' ? (
                 <Track signedIn={!!session} />
               ) : !session ? (
-                <p>Verify your email and sign in to use local onboarding.</p>
+                <p>Verify your email and sign in to use onboarding.</p>
               ) : stage === 'register' ? (
                 <Register />
               ) : stage === 'accept' ? (

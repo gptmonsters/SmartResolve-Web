@@ -116,15 +116,15 @@ const faqs = [
   ],
   [
     'How does confidential reporting work?',
-    'Students can select confidential submission. In the demo, the assigned officer sees the case with the student identity withheld.',
+    'Students can select confidential submission. The assigned officer can review the case with the student identity withheld.',
   ],
   [
     'Can students follow a complaint after submitting?',
     'Yes. The student portal provides a tracking ID, case timeline, messages, and resolution information.',
   ],
   [
-    'Can I try the platform without an account?',
-    'Yes. Demo Mode lets you explore the four roles with fictional data saved inside this browser.',
+    'How do I access my workspace?',
+    'Use the email associated with your institution account. Contact your institution if you need an invitation.',
   ],
 ] as const
 export function Landing() {
@@ -148,17 +148,17 @@ export function Landing() {
                 Register your institution
               </Link>
               <Link className="button" to="/login">
-                Explore the demo
+                Sign in to your workspace
               </Link>
             </div>
           </div>
-          <div className="hero-visual" aria-label="Fictional SmartResolve workspace preview">
+          <div className="hero-visual" aria-label="Complaint workflow overview">
             <div className="preview-window">
               <div className="preview-bar">
                 <span />
                 <span />
                 <span />
-                <small>Northbridge University</small>
+                <small>Institution workspace</small>
               </div>
               <div className="preview-content">
                 <div className="preview-title">
@@ -169,7 +169,6 @@ export function Landing() {
                     <strong>Complaint workspace</strong>
                     <small>Institution overview</small>
                   </div>
-                  <Badge>Demo</Badge>
                 </div>
                 <div className="preview-steps">
                   <div>
@@ -193,13 +192,6 @@ export function Landing() {
                     <strong>Resolved</strong>
                     <small>Closure approved</small>
                   </div>
-                </div>
-                <div className="preview-case">
-                  <span>
-                    <strong>Library access after evening lectures</strong>
-                    <small>SR-1042 · Academic services</small>
-                  </span>
-                  <Badge>In progress</Badge>
                 </div>
               </div>
             </div>
@@ -273,8 +265,7 @@ export function Landing() {
           </Panel>
           <Panel title="Security and confidentiality">
             <p>
-              The interface demonstrates role-based access and confidential complaint handling. Demo Mode uses
-              fictional records and simulated account screens.
+              Workspace access depends on your verified account and institution membership. Confidential reporting restricts access to the student identity.
             </p>
           </Panel>
         </div>
@@ -336,7 +327,7 @@ export function PublicInfo({ page }: { page: string }) {
             workspaces.
           </p>
           <Link className="button primary" to="/login">
-            Explore the demo
+            Sign in to your workspace
           </Link>
         </Panel>
       ) : page === 'help' ? (

@@ -1,3 +1,4 @@
+import { ProductionRoutes } from './productionRoutes'
 import { lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { Shell } from '../components/Shell'
@@ -97,17 +98,17 @@ const publicPage = (page: string) => (
   </PublicFrame>
 )
 const LocalOnboarding =
-  import.meta.env.DEV && import.meta.env.MODE !== 'test' && import.meta.env.VITE_LOCAL_ONBOARDING === 'true'
+  import.meta.env.PROD || (import.meta.env.DEV && import.meta.env.MODE !== 'test' && import.meta.env.VITE_LOCAL_ONBOARDING === 'true')
     ? lazy(() => import('../features/onboarding/LocalOnboarding'))
     : null
 
 const LocalComplaints =
-  import.meta.env.DEV && import.meta.env.MODE !== 'test' && import.meta.env.VITE_LOCAL_ONBOARDING === 'true'
+  import.meta.env.PROD || (import.meta.env.DEV && import.meta.env.MODE !== 'test' && import.meta.env.VITE_LOCAL_ONBOARDING === 'true')
     ? lazy(() => import('../features/complaint-workspace/LocalComplaints'))
     : null
 
 const LocalManagement =
-  import.meta.env.DEV && import.meta.env.MODE !== 'test' && import.meta.env.VITE_LOCAL_ONBOARDING === 'true'
+  import.meta.env.PROD || (import.meta.env.DEV && import.meta.env.MODE !== 'test' && import.meta.env.VITE_LOCAL_ONBOARDING === 'true')
     ? lazy(() => import('../features/management/LocalManagement'))
     : null
 
@@ -120,7 +121,7 @@ const LivePlatformLogin =
 
 export function AppRoutes() {
   const { pathname, hash, search } = useLocation()
-  if (LivePlatformLogin && ((pathname === '/' && hash === '#/platform-reviewer') ||
+  if (LivePlatformLogin && ((pathname === '/' && hash === '#/platform-reviewer') || pathname === '/platform-admin' ||
     /^\/platform-auth\/(activate|recovery|register|forgot-password|verify-email|mfa-setup|mfa-verify)$/.test(pathname))) {
     return <Suspense fallback={<p role="status">Loading platform sign-in…</p>}><LivePlatformLogin /></Suspense>
   }
@@ -169,11 +170,12 @@ export function AppRoutes() {
                     : null
   if (LocalOnboarding && localStage) {
     return (
-      <Suspense fallback={<p role="status">Loading local onboarding…</p>}>
+      <Suspense fallback={<p role="status">Loading onboarding…</p>}>
         <LocalOnboarding key={pathname + hash} stage={localStage} invitation={invitation} />
       </Suspense>
     )
   }
+  if (import.meta.env.PROD) return <ProductionRoutes />
   if (pathname === '/' && hash === '#/platform-reviewer') return <PlatformReviewerLogin />
 
   return (

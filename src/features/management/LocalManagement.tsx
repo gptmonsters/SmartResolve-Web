@@ -55,7 +55,7 @@ async function request<T>(
   operation: string,
   data: Record<string, unknown> = {},
 ) {
-  if (!localClient) throw new Error('Local services unavailable.')
+  if (!localClient) throw new Error('Institution services are unavailable.')
   const response = await localClient.rpc(scope, { operation, data })
   if (response.error) throw new Error(response.error.message)
   return response.data as T
@@ -542,7 +542,7 @@ export default function LocalManagement({ settings }: { settings: boolean }) {
       <div className="public-shell public-section narrow stack">
         <Heading
           title={settings ? 'Institution settings' : 'Reports and analytics'}
-          description="Local institution administration. Use synthetic information only."
+          description="Manage institution configuration and reports."
         />
         <div className="button-row">
           <ActionLink appearance="outline" to="/onboarding/workspace">
@@ -596,14 +596,13 @@ type Detail = {
   governance: Row[]
   security: Row[]
 }
-export function PlatformManagement() {
+export function PlatformManagement({ send = (operation, data) => request('platform_governance', operation, data) }: { send?: Send } = {}) {
   const [overview, setOverview] = useState<Overview>()
   const [institutions, setInstitutions] = useState<Institution[]>([])
   const [offset, setOffset] = useState(0)
   const [selected, setSelected] = useState<Institution>()
   const [detail, setDetail] = useState<Detail>()
   const task = useTask()
-  const send: Send = (operation, data) => request('platform_governance', operation, data)
   const load = (next: number) =>
     void task.run(async () => {
       const [summary, rows] = await Promise.all([

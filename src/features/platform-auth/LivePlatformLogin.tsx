@@ -1,3 +1,5 @@
+import { PlatformManagement } from '../management/LocalManagement'
+import { ReviewQueue } from '../onboarding/LocalOnboarding'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   ArrowLeft,
@@ -53,7 +55,11 @@ function Console({ client }: { client: Client }) {
     if (!callbackPending) return
     const path = window.location.pathname
     const params = new URLSearchParams(window.location.search)
-    const code = params.get('code')
+    useEffect(() => {
+    if (summary && pathname !== '/platform-admin') navigate('/platform-admin', { replace: true })
+  }, [summary, pathname, navigate])
+
+  const code = params.get('code')
     const hash = params.get('token_hash')
     history.replaceState(history.state, '', path)
     void (async () => {
@@ -582,6 +588,18 @@ function Console({ client }: { client: Client }) {
       ) : (
         <AuthFeedback error="" message="" busy />
       )}
+      {summary && <PlatformManagement send={async (operation, data = {}) => {
+        const result = await client.schema('institution_api' as 'platform_api').rpc('platform_governance', { operation, data })
+        if (result.error) throw new Error(result.error.message)
+        return result.data
+      }} />}
+      {summary && <Panel title="Institution applications">
+        <ReviewQueue send={async (operation, data = {}) => {
+          const result = await client.schema('institution_api' as 'platform_api').rpc('onboarding_request', { operation, data })
+          if (result.error || result.data?.error) throw new Error(result.error?.message ?? result.data.error)
+          return result.data
+        }} />
+      </Panel>}
       <nav className="auth-nav" aria-label="Session">
         {signOutControl}
       </nav>

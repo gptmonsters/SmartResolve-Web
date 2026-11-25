@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { ProductionRoutes } from '../src/app/productionRoutes'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -264,4 +265,21 @@ it('cancels a destructive action without changing the record', async () => {
   await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByRole('button', { name: 'Mark as suspended' })).toBeTruthy()
+})
+
+describe('production workspace selection', () => {
+  it('offers only live institution roles, registration and tracking', () => {
+    sessionStorage.setItem('smartresolve-role', 'institution-admin')
+    render(<MemoryRouter initialEntries={['/login']}><ProductionRoutes /></MemoryRouter>)
+    expect(heading('Choose a workspace')).toBeTruthy()
+    for (const [label, path] of [
+      ['Sign in as Student', '/login/student'],
+      ['Sign in as Officer', '/login/officer'],
+      ['Sign in as Institution Admin', '/login/institution-admin'],
+      ['Register an Institution', '/register'],
+    ]) {
+      expect(screen.getByRole('link', { name: label }).getAttribute('href')).toBe(path)
+    }
+    expect(screen.queryByText(/demo mode|platform super admin/i)).toBeNull()
+  })
 })

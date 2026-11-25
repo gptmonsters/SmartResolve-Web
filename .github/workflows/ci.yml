@@ -34,19 +34,20 @@ jobs:
           VITE_PLATFORM_AUTH: "false"
         run: |
           npm run build
-          if grep -ERl 'smartresolve-platform-session|open_console|platform-auth/recovery' dist/assets/*.js; then
+          if grep -ERl 'smartresolve-platform-session|open_console' dist/assets/*.js; then
             echo "Default Production bundle includes live platform Auth."
             exit 1
           fi
 
-      - name: Verify default Production build includes platform Auth only
+      - name: Verify Production includes live workspaces and excludes demo sign-in
         env:
           VITE_LOCAL_ONBOARDING: "true"
         run: |
           npm run build
           grep -ERl 'smartresolve-platform-session' dist/assets/*.js >/dev/null
-          if grep -ERl 'Local backend test environment|Local complaint workspace|Local institution administration' dist/assets/*.js; then
-            echo "Production bundle includes local institution code."
+          grep -ERl 'smartresolve-institution-session' dist/assets/*.js >/dev/null
+          if grep -ERl 'Demo request recorded|Submit demo application|Demo Mode role switcher' dist/assets/*.js; then
+            echo "Production bundle includes demo flows."
             exit 1
           fi
 

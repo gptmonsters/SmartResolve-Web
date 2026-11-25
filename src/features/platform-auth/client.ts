@@ -3,10 +3,10 @@ import { createClient } from '@supabase/supabase-js'
 export const reviewerPath = '/#/platform-reviewer'
 export const recoveryPath = '/platform-auth/recovery'
 export const activationPath = '/platform-auth/activate'
-const productionOrigin = 'https://smart-resolve-web.vercel.app'
+export const productionOrigin = 'https://smart-resolve-web.vercel.app'
 // Supabase publishable keys are intended for browser bundles.
-const productionPublishableKey = 'sb_publishable_rMkwbEf1_JSIZGVjQCEe7A_-nh11g4O'
-const productionEndpoint = 'https://wrmbubtkhjzhdbepcpdq.supabase.co'
+export const productionPublishableKey = 'sb_publishable_rMkwbEf1_JSIZGVjQCEe7A_-nh11g4O'
+export const productionEndpoint = 'https://wrmbubtkhjzhdbepcpdq.supabase.co'
 
 export function platformConfiguration(config: {
   development: boolean
